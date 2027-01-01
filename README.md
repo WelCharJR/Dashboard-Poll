@@ -51,3 +51,7 @@ Não há servidor próprio, conta nem conexão com carteira. As posições ficam
 | `sw.js` | funcionamento sem internet |
 
 Usa [three.js](https://threejs.org) 0.149 (licença MIT, em `vendor/`).
+
+## Lago
+
+Cada nenúfar é uma pool: o tamanho é o valor aplicado, a flor abre com o preço na faixa. A água fica verde no ganho, coral na perda, e mais agitada quando o preço oscila mais. Dá para parar o movimento em Ajustes.
