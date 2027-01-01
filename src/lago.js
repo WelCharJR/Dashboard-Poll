@@ -41,7 +41,7 @@ const Lago=(()=>{
   g.setAttribute('aP',new T.InstancedBufferAttribute(A,2));g.setAttribute('aR',new T.InstancedBufferAttribute(B,4));g.instanceCount=N;
   const water=new T.Mesh(g,new T.ShaderMaterial({uniforms:U,vertexShader:strokeV,fragmentShader:strokeF,transparent:true,side:T.DoubleSide,depthWrite:false,depthTest:false}));ground.frustumCulled=water.frustumCulled=false;ground.renderOrder=0;water.renderOrder=1;s.add(ground,water);
 
-  let box=null,st={mood:.8,vol:.6,lilies:[]},key='',L=[],deco=[],mood=null,hx=3,hz=3,raf=0,prev=0,seen=true,anim=true,slow=0,cnt=0,ri=0,pick=null,labels=[],big=false;
+  let box=null,st={mood:.8,vol:.6,lilies:[]},key='',L=[],deco=[],mood=null,hx=3,hz=3,raf=0,prev=0,seen=true,anim=true,slow=0,cnt=0,ri=0,pick=null,labels=[];
   function lily(o){const z=seed(o.id),G=new T.Group(),u=z()*40,pad=new T.Mesh(disc,new T.ShaderMaterial({uniforms:{uC:U.uC,uZ:{value:u}},vertexShader:meshV,fragmentShader:padF,transparent:true,side:T.DoubleSide})),sh=new T.Mesh(disc,new T.MeshBasicMaterial({color:0x10223a,transparent:true,opacity:.28,depthWrite:false}));
    pad.rotation.y=z()*6.28;sh.rotation.y=pad.rotation.y;sh.position.set(.10,-.03,.14);sh.scale.setScalar(1.05);pad.renderOrder=3;sh.renderOrder=2;G.add(sh,pad);const x={G,o,pad,sh,r:1,open:o.open?1:0,grow:calm?1:0,ph:z()*6.28};
    if(!o.deco){const f=new T.InstancedMesh(petal,new T.ShaderMaterial({uniforms:{uP:{value:hex(0xe88fb0)},uQ:{value:hex(0xfffaf0)},uZ:{value:u}},vertexShader:meshV,fragmentShader:petF,transparent:true,side:T.DoubleSide}),NP),m=new T.Mesh(new T.SphereGeometry(.13,10,8),new T.MeshBasicMaterial({color:0xffc94d,transparent:true}));f.frustumCulled=false;f.renderOrder=4;m.renderOrder=4;m.position.y=.14;x.f=f;x.m=m;x.F=new T.Group();x.F.add(f,m);x.F.position.y=.05;x.F.rotation.y=z()*6.28;G.add(x.F);petals(x)}
@@ -51,11 +51,11 @@ const Lago=(()=>{
   const tint=x=>{x.f.material.uniforms.uP.value.copy(hex(x.o.loss?0xb5213f:0xf0a8c0));x.f.material.uniforms.uQ.value.copy(hex(x.o.loss?0xff8f78:0xfffbe8))};
   const drop=x=>{s.remove(x.G);x.pad.material.dispose();x.sh.material.dispose();x.f?.dispose();x.f?.material.dispose();x.m?.geometry.dispose();x.m?.material.dispose()};
   // espalha as plantas sem encostar umas nas outras, sempre no mesmo lugar para a mesma pool
-  function layout(){const n=L.length;if(!n)return;if(big){const x=L[0];x.r=.98;x.x=hx*.60;x.z=.20}
-   else{const W=hx*.74,D=hz*.60,area=L.reduce((a,x)=>a+x.o.size**2,0)*Math.PI,k=Math.min(.95,Math.sqrt(W*D*4*.36/area));L.forEach((x,i)=>{const z=seed(x.o.id),a=i*2.4+z();x.r=Math.max(.30,x.o.size*k);const d=n===1?0:Math.sqrt((i+.5)/n);x.x=Math.cos(a)*W*d;x.z=Math.sin(a)*D*d});
+  function layout(){const n=L.length;if(!n)return;
+   {const W=hx*.74,D=hz*.60,area=L.reduce((a,x)=>a+x.o.size**2,0)*Math.PI,k=Math.min(.95,Math.sqrt(W*D*4*.36/area));L.forEach((x,i)=>{const z=seed(x.o.id),a=i*2.4+z();x.r=Math.max(.30,x.o.size*k);const d=n===1?0:Math.sqrt((i+.5)/n);x.x=Math.cos(a)*W*d;x.z=Math.sin(a)*D*d});
     for(let t=0;t<220;t++)for(const a of L){for(const b of L){if(a===b)continue;const dx=a.x-b.x||.01,dz=(a.z-b.z||.01)*.66,d=Math.hypot(dx,dz),m=(a.r+b.r)*1.10;if(d<m){const p=(m-d)*.25/d;a.x+=dx*p;a.z+=dz*p}}a.x=Math.max(-W,Math.min(W,a.x));a.z=Math.max(-D,Math.min(D,a.z))}}
-   const z=seed('deco'+big);deco.forEach((x,i)=>{for(let t=0;t<30;t++){x.r=.18+z()*.24;x.x=(z()*2-1)*hx*.98;x.z=(z()*2-1)*hz*.85;if([...L,...deco.slice(0,i)].every(b=>Math.hypot(b.x-x.x,b.z-x.z)>b.r+x.r+.1))break}})}
-  function size(){if(!box)return;const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;r.setSize(w,h,false);c.aspect=w/h;const d=big?4.5:7;c.position.set(0,d*.64,d*.77);c.lookAt(0,0,0);c.updateProjectionMatrix();c.updateMatrixWorld();hz=d*Math.tan(.3054)/.64;hx=d*Math.tan(.3054)*c.aspect;U.uH.value.set(hx*1.55,hz*1.75);layout();draw(0)}
+   const z=seed('decofalse');deco.forEach((x,i)=>{for(let t=0;t<30;t++){x.r=.18+z()*.24;x.x=(z()*2-1)*hx*.98;x.z=(z()*2-1)*hz*.85;if([...L,...deco.slice(0,i)].every(b=>Math.hypot(b.x-x.x,b.z-x.z)>b.r+x.r+.1))break}})}
+  function size(){if(!box)return;const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;r.setSize(w,h,false);c.aspect=w/h;const d=7;c.position.set(0,d*.64,d*.77);c.lookAt(0,0,0);c.updateProjectionMatrix();c.updateMatrixWorld();hz=d*Math.tan(.3054)/.64;hx=d*Math.tan(.3054)*c.aspect;U.uH.value.set(hx*1.55,hz*1.75);layout();draw(0)}
   const P=new T.Vector3();
   function draw(dt){U.uS.value+=dt;U.uT.value+=dt*(.45+Math.min(1.2,st.vol));U.uA.value+=((.03+.11*Math.min(1,st.vol/1.2))-U.uA.value)*Math.min(1,dt*2);
    const goal=st.mood;mood=mood==null||!dt?goal:mood+(goal-mood)*Math.min(1,dt*1.6);for(let i=0;i<5;i++)U.uC.value[i].copy(POR[i]).lerp(SOL[i],mood);
@@ -64,7 +64,7 @@ const Lago=(()=>{
     if(x.f){const o=x.o.open?1:.06;if(Math.abs(o-x.open)>.002){x.open=dt?x.open+(o-x.open)*Math.min(1,dt*1.5):o;petals(x)}}}
    r.render(s,c);place()}
   // etiquetas em HTML: seguem a planta e somem se baterem em outra
-  function place(){if(!box||big)return;const w=box.clientWidth,h=box.clientHeight,used=[];L.forEach((x,i)=>{const e=labels[i];if(!e)return;P.set(x.x,0,x.z+x.r*.92).project(c);const W=e._w||=e.offsetWidth,X=Math.max(4,Math.min(w-W-4,(P.x+1)/2*w-W/2)),Y=Math.min(h-26,(1-P.y)/2*h-8),hit=used.some(u=>X<u[0]+u[2]&&X+W>u[0]&&Math.abs(Y-u[1])<23);e.style.visibility=hit?'hidden':'';if(!hit)used.push([X,Y,W]);e.style.transform=`translate(${X}px,${Y}px)`})}
+  function place(){if(!box)return;const w=box.clientWidth,h=box.clientHeight,used=[];L.forEach((x,i)=>{const e=labels[i];if(!e)return;P.set(x.x,0,x.z+x.r*.92).project(c);const W=e._w||=e.offsetWidth,X=Math.max(4,Math.min(w-W-4,(P.x+1)/2*w-W/2)),Y=Math.min(h-26,(1-P.y)/2*h-8),hit=used.some(u=>X<u[0]+u[2]&&X+W>u[0]&&Math.abs(Y-u[1])<23);e.style.visibility=hit?'hidden':'';if(!hit)used.push([X,Y,W]);e.style.transform=`translate(${X}px,${Y}px)`})}
   const on=()=>box&&anim&&!calm&&seen&&!document.hidden;
   function loop(t){raf=0;if(!on())return;raf=requestAnimationFrame(loop);const d=t-prev;if(d<30)return;prev=t;
    // aparelho lento: primeiro menos pinceladas, depois quadro parado
@@ -75,13 +75,13 @@ const Lago=(()=>{
   const ripple=(p,f)=>{if(!p)return;U.uR.value[ri=(ri+1)%R].set(p.x,p.z,U.uS.value,f)};let lx=0,ly=0;
   el.addEventListener('pointerdown',e=>{lx=e.clientX;ly=e.clientY;ripple(at(e),1)});el.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-lx,e.clientY-ly)<34)return;lx=e.clientX;ly=e.clientY;ripple(at(e),e.buttons?.7:.35)});
   const hit=e=>{const p=at(e);return p&&L.find(x=>!x.o.fake&&Math.hypot(x.x-p.x,(x.z-.25*x.r)-p.z)<x.r*1.12)};
-  el.addEventListener('click',e=>{const x=!big&&hit(e);if(x)pick?.(x.o.id)});el.addEventListener('pointermove',e=>{if(!big&&e.pointerType==='mouse')el.style.cursor=hit(e)?'pointer':''});
-  const api={lento:false,get parado(){return!on()},mount(b,o={}){if(box!==b){ro.disconnect();io.disconnect();box=b;big=!!o.big;pick=o.pick;key='';b.prepend(el);ro.observe(b);io.observe(b)}seen=true;size();go()},
+  el.addEventListener('click',e=>{const x=hit(e);if(x)pick?.(x.o.id)});el.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')el.style.cursor=hit(e)?'pointer':''});
+  const api={lento:false,get parado(){return!on()},mount(b,o={}){if(box!==b){ro.disconnect();io.disconnect();box=b;pick=o.pick;key='';b.prepend(el);ro.observe(b);io.observe(b)}seen=true;size();go()},
    unmount(b){if(box!==b)return;ro.disconnect();io.disconnect();cancelAnimationFrame(raf);raf=0;box=null;labels=[]},
    animar(v){anim=v;go()},
-   set(o){st={...st,...o};const k=JSON.stringify([big,st.lilies.map(x=>[x.id,x.label,Math.round(x.size*20)])]);
+   set(o){st={...st,...o};const k=JSON.stringify([st.lilies.map(x=>[x.id,x.label,Math.round(x.size*20)])]);
     if(k!==key){key=k;const old=new Map(L.map(x=>[x.o.id,x]));L=st.lilies.map(o=>{const x=old.get(o.id);old.delete(o.id);if(x){x.o=o;return x}return lily(o)});old.forEach(drop);while(deco.length<7)deco.push(lily({id:'folha'+deco.length,deco:1}));
-     labels.forEach(e=>e.remove());labels=big||!box?[]:L.map(x=>{if(!x.o.label)return null;const e=document.createElement('span');e.className='etq';e.textContent=x.o.label;box.append(e);return e});layout()}
+     labels.forEach(e=>e.remove());labels=!box?[]:L.map(x=>{if(!x.o.label)return null;const e=document.createElement('span');e.className='etq';e.textContent=x.o.label;box.append(e);return e});layout()}
     L.forEach((x,i)=>{x.o=st.lilies[i];tint(x);labels[i]?.classList.toggle('loss',!!x.o.loss)});if(!raf)draw(0)}};
   return api}
  const all={};return{get:k=>all[k]||=make(),all}})();

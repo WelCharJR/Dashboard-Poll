@@ -46,6 +46,8 @@ Não há servidor próprio, conta nem conexão com carteira. As posições ficam
 | `src/calc.js` | cálculos da posição |
 | `src/chain.js` | leitura das blockchains |
 | `src/scene.js` | relevo 3D |
+| `src/lago.js` | lago da lista de pools |
+| `src/ponte.js` | ponte da tela de uma pool |
 | `src/precos.js` | preço ao vivo e histórico da Binance |
 | `src/dados.js` | posições salvas no aparelho |
 | `src/app.js` | telas e navegação |
@@ -54,9 +56,11 @@ Não há servidor próprio, conta nem conexão com carteira. As posições ficam
 
 Usa [three.js](https://threejs.org) 0.149 (licença MIT, em `vendor/`).
 
-## Lago
+## Lago e ponte
 
 Cada nenúfar é uma pool: o tamanho é o valor aplicado, a flor abre com o preço na faixa. A água fica verde no ganho, coral na perda, e mais agitada quando o preço oscila mais. Dá para parar o movimento em Ajustes.
+
+Dentro de uma pool, a ponte é a faixa e a pessoa é o preço: se o preço sai da faixa, ela sai da ponte. Na faixa completa, a ponte não tem fim.
 
 ## Entrada e preço de compra
 
