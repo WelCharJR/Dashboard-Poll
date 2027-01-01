@@ -12,6 +12,7 @@ App instalável (PWA) para acompanhar posições em pools de liquidez: mostra se
 - Perda impermanente, LVR, preço de empate, hedge e comparação de larguras de faixa.
 - Relevo 3D do resultado por preço e por dia.
 - Histórico diário e backup em arquivo.
+- Dois estilos, escolhidos em Ajustes: lago impressionista ou piscina com moedas em 3D.
 - Exemplo pronto com cinco pools em situações diferentes: abra o app com `#exemplo` no fim do endereço. Não mexe nas pools salvas.
 
 ## Usar neste computador
@@ -48,6 +49,8 @@ Não há servidor próprio, conta nem conexão com carteira. As posições ficam
 | `src/scene.js` | relevo 3D |
 | `src/lago.js` | lago da lista de pools |
 | `src/ponte.js` | ponte da tela de uma pool |
+| `src/piscina.js` | piscina do segundo estilo |
+| `src/modelos.js` | moedas e baú em 3D |
 | `src/precos.js` | preço ao vivo e histórico da Binance |
 | `src/dados.js` | posições salvas no aparelho |
 | `src/app.js` | telas e navegação |
@@ -61,6 +64,10 @@ Usa [three.js](https://threejs.org) 0.149 (licença MIT, em `vendor/`).
 Cada nenúfar é uma pool: o tamanho é o valor aplicado, a flor abre com o preço na faixa. A água fica verde no ganho, coral na perda, e mais agitada quando o preço oscila mais. Dá para parar o movimento em Ajustes.
 
 Dentro de uma pool, a ponte é a faixa e a pessoa é o preço: se o preço sai da faixa, ela sai da ponte. Na faixa completa, a ponte não tem fim.
+
+## Piscina
+
+Cada moeda é uma pool e a altura dela é o preço: a superfície é o máximo da faixa, o fundo é o mínimo. Abaixo da faixa, a moeda fica no fundo sem cor; acima, fica em uma boia. O baú enche com as taxas, as ondas seguem as negociações de ontem contra a média de 30 dias (GeckoTerminal) e a linha clara é o preço dos últimos 7 dias (Binance). Sem esses dados, a linha some e a água fica normal.
 
 ## Entrada e preço de compra
 
