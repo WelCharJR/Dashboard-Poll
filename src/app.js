@@ -133,10 +133,10 @@ function Detail(id){
  if(k.del){let sure=0;k.del.onclick=()=>{if(!sure){sure=1;k.del.textContent='Toque de novo para excluir';setTimeout(()=>{sure=0;if(k.del.isConnected)k.del.textContent='Excluir posição'},4000);return}Dados.del(id);rows=Dados.get();watch();location.replace('#inicio');say('Posição excluída.')}}
  const ro=new ResizeObserver(()=>{if(!k.g2.hidden)chart()});ro.observe($('chart'));
  Precos.ready&&refreshVol(id);return{tick,end(){dead=true;ro.disconnect();sea?.stop()}}}
-let p3=null;const js=s=>new Promise((r,e)=>{const x=document.createElement('script');x.src=s;x.onload=r;x.onerror=e;document.body.append(x)}),load3d=()=>p3||=js('vendor/three.min.js').then(()=>js('src/scene.js?v=2')).catch(e=>{p3=null;throw e});
+let p3=null;const js=s=>new Promise((r,e)=>{const x=document.createElement('script');x.src=s;x.onload=r;x.onerror=e;document.body.append(x)}),load3d=()=>p3||=js('vendor/three.min.js').then(()=>js('src/scene.js?v=3')).catch(e=>{p3=null;throw e});
 async function refreshVol(id){const p=find(id);if(!p)return;try{const v=Precos.vol(await Precos.days(p.base,p.quote));if(v>.001){if(id==='exemplo')EX.vol=v;else{const a=Dados.get(),t=a.find(z=>z.id===id);if(t){t.vol=v;Dados.put(a);rows=a}}view?.tick(true)}}catch{}}
 // exemplo com preço real de 45 dias atrás e valores inventados
-async function example(){const r=v=>+v.toPrecision(v>=1000?3:2);let p=Precos.price('ETH','USDC')||3000,o=p;try{const d=await Precos.days('ETH','USDC');o=d?.at(-46)?.[1]||p}catch{}EX={id:'exemplo',base:'ETH',quote:'USDC',full:0,a:r(o/1.15),b:r(o*1.15),p0:o,p,v0:10000,date:ago(45),fees:120,cost:15,vol:.6,days:30,src:'',pid:'',col:0,hist:[]}}
+async function example(){const r=v=>+v.toPrecision(v>=1000?3:2);if(!Precos.ready)try{await Precos.book()}catch{}let p=Precos.price('ETH','USDC')||3000,o=p;try{const d=await Precos.days('ETH','USDC');o=d?.at(-46)?.[1]||p}catch{}EX={id:'exemplo',base:'ETH',quote:'USDC',full:0,a:r(o/1.15),b:r(o*1.15),p0:o,p,v0:10000,date:ago(45),fees:120,cost:15,vol:.6,days:30,src:'',pid:'',col:0,hist:[]}}
 
 // ---- navegação
 async function go(){const h=location.hash.slice(1)||'inicio',me=route=h;view?.end?.();view=null;let v,t='Pools';
