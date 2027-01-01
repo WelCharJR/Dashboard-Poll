@@ -82,6 +82,15 @@ const Chain=(()=>{
   const[t0,t1]=await poolInfo(w.pool,pl.b);return finish(t0,t1,(Number(le(pl.b,65,16))/2**64)**2,w.tl,w.tu,owe[0],owe[1],L,Number(le(pl.b,45,2)),Math.abs(w.tl)>440000&&Math.abs(w.tu)>440000)}
  // aceita o número ou o link da posição
  function parse(s){s=String(s).trim();const sol=!/0x/i.test(s)&&s.match(/(?<![1-9A-HJ-NP-Za-km-z])[1-9A-HJ-NP-Za-km-z]{32,44}(?![1-9A-HJ-NP-Za-km-z])/g);if(sol&&!/^\d+$/.test(s))return{pid:sol.pop(),src:'orca'};if(/^#?\d{1,12}$/.test(s))return{pid:s.replace('#','')};const m=[...s.split(/[?#]/)[0].matchAll(/\/(\d{1,12})(?=\/|$)/g)].pop();if(!m)return{};const n={ethereum:'eth',mainnet:'eth',arbitrum:'arb',base:'base',polygon:'pol',optimism:'op',bnb:'bsc',bsc:'bsc'}[(s.match(/ethereum|mainnet|arbitrum|base|polygon|optimism|bnb|bsc/i)||[''])[0].toLowerCase()],v=/pancake/i.test(s)?'p':/v4/i.test(s)?'4':/v3/i.test(s)?'3':'',src=n&&v&&SRC[n+v]?n+v:'';return{pid:m[1],src}}
-  const okId=(src,p)=>!!SRC[src]&&(src==='orca'?/^[1-9A-HJ-NP-Za-km-z]{32,44}$/:/^\d{1,12}$/).test(p);
- return{okId,un58,to58,sha256,pda,accounts,where,str,keccak,sel,call,read,parse,SRC,N,Revert,w,word}
+  // posições abertas de uma carteira pública: só os contratos que permitem listar (Uniswap v3 e PancakeSwap v3)
+ const MAXW=40;
+ async function wallet(a){const me=w(BigInt(a)),out=[],fail=[];let more=false;
+  await Promise.all(Object.entries(SRC).filter(([s,x])=>x[2]&&!x[3]).map(async([src,[net,nm,pm]])=>{try{
+   const n=Number(word(await call(net,pm,'balanceOf(address)',me),0)),q=Array.from({length:Math.min(n,MAXW)},(_,i)=>n-1-i);if(n>MAXW)more=true;
+   await Promise.all([0,1,2,3].map(async()=>{while(q.length){const id=word(await call(net,pm,'tokenOfOwnerByIndex(address,uint256)',me+w(q.shift())),0);if(word(await call(net,pm,'positions(uint256)',w(id)),7)>0n)out.push({src,pid:String(id)})}}))}catch{fail.push(nm+' na '+N[net][0])}}));
+  return{list:out,fail,more}}
+ // separa o que foi colado: carteira, ou uma ou mais posições
+ function parseAll(s){s=String(s).trim();const c=s.match(/^0x[0-9a-fA-F]{40}$/);if(c)return{wallet:c[0]};const m=new Map();for(const x of s.split(/[\s,;]+/)){const p=x&&parse(x);if(p&&p.pid)m.set((p.src||'')+p.pid,p)}return{items:[...m.values()].slice(0,20)}}
+ const okId=(src,p)=>!!SRC[src]&&(src==='orca'?/^[1-9A-HJ-NP-Za-km-z]{32,44}$/:/^\d{1,12}$/).test(p);
+ return{okId,wallet,parseAll,un58,to58,sha256,pda,accounts,where,str,keccak,sel,call,read,parse,SRC,N,Revert,w,word}
 })();

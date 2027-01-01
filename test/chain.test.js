@@ -8,4 +8,6 @@ const k='So11111111111111111111111111111111111111112';assert.equal(C.to58(C.un58
 assert.deepEqual(C.parse('https://app.uniswap.org/positions/v4/base/12345'),{pid:'12345',src:'base4'});
 assert.deepEqual(C.parse('77'),{pid:'77'});assert.deepEqual(C.parse(k),{pid:k,src:'orca'});
 assert(C.okId('orca',k)&&!C.okId('orca','123')&&C.okId('arb3','123')&&!C.okId('arb3',k)&&!C.okId('x','1'));
+const wa='0x'+'aB'.repeat(20);assert.deepEqual(C.parseAll(wa),{wallet:wa});
+assert.deepEqual(C.parseAll('77, 78 77\nhttps://app.uniswap.org/positions/v3/base/9').items.map(x=>(x.src||'')+x.pid),['77','78','base39']);assert.deepEqual(C.parseAll('oi').items,[]);
 console.log('blockchain: ok');

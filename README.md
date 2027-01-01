@@ -4,7 +4,8 @@ App instalável (PWA) para acompanhar posições em pools de liquidez: mostra se
 
 ## O que faz
 
-- Três telas: suas posições, o detalhe de cada uma e adicionar (cole o link ou o número).
+- Segue várias pools de uma vez: cole a carteira pública (Uniswap v3 e PancakeSwap v3), links ou números.
+- Cada pool tem um menu com telas interativas: simular preço, sair da faixa, taxas, montar nova faixa, proteger e histórico.
 - Preço ao vivo e volatilidade de 30 dias, com dados públicos da Binance.
 - Taxas a receber lidas da blockchain: Uniswap v3 e v4, PancakeSwap v3 e Orca.
 - Perda impermanente, LVR, preço de empate, hedge e comparação de larguras de faixa.
