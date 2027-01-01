@@ -21,5 +21,14 @@ const Precos=(()=>{
   const o=a[0].map(x=>{let v=1;for(let i=0;i<r.length;i++){const c=maps[i].get(x[0]);if(!c)return null;v*=r[i][1]?1/c:c}return[x[0],v]}).filter(Boolean);mem.set(k,o);return o}
  // volatilidade anual pelos últimos 30 dias fechados
  function vol(d){const c=(d||[]).slice(-32,-1).map(x=>x[1]);if(c.length<10)return 0;const l=c.slice(1).map((v,i)=>Math.log(v/c[i])),m=l.reduce((a,v)=>a+v,0)/l.length;return Math.sqrt(l.reduce((a,v)=>a+(v-m)**2,0)/(l.length-1)*365)}
- return{sym,path,price,book,watch,days,vol,on:f=>cb=f,get age(){return last?Date.now()-last:Infinity},get ready(){return PX.size>0}}
+ // negociações diárias de uma pool (GeckoTerminal), na nossa orientação: [{d, lo, hi, v}] só com dias fechados
+ const GT={eth:'eth',arb:'arbitrum',base:'base',pol:'polygon_pos',op:'optimism',bsc:'bsc',sol:'solana'},vm=new Map();
+ function giro(list,P){const c=list[0]?.[4];if(!(c>0))return[];const inv=Math.abs(Math.log(c/P))>Math.abs(Math.log(1/c/P)),hoje=Math.floor(Date.now()/864e5)*86400;
+  // a fonte dá o volume na segunda moeda do par dela; se o par vier invertido, converte pelo preço do dia
+  return list.filter(z=>z[0]<hoje&&z[4]>0).map(z=>inv?{d:z[0],lo:1/z[2],hi:1/z[3],v:z[5]/z[4]}:{d:z[0],lo:z[3],hi:z[2],v:z[5]}).reverse()}
+ async function volume(net,pool,P){const k=net+pool,m=vm.get(k);if(m&&Date.now()-m.t<9e5)return m.h;
+  // só dias fechados: o que foi lido hoje vale até a virada do dia
+  const hoje=Math.floor(Date.now()/864e5),K='pools-vol';let G={};try{G=JSON.parse(localStorage.getItem(K))||{}}catch{}if(G.dia!==hoje)G={dia:hoje};if(Array.isArray(G[k]))return G[k].map(([d,lo,hi,v])=>({d,lo,hi,v}));for(let i=0;;i++){const r=await fetch(`https://api.geckoterminal.com/api/v2/networks/${GT[net]}/pools/${pool}/ohlcv/day?limit=91&currency=token`,{signal:AbortSignal.timeout(12000)}).catch(e=>({status:429}));
+   if(r.ok){const h=giro((await r.json()).data.attributes.ohlcv_list,P);vm.set(k,{t:Date.now(),h});if(h.length)try{G[k]=h.map(z=>[z.d,z.lo,z.hi,z.v].map(x=>+x.toPrecision(10)));localStorage.setItem(K,JSON.stringify(G))}catch{}return h}if(r.status===404)return[];if(i>2)throw Error('volume '+r.status);await new Promise(z=>setTimeout(z,4000*(i+1)))}}
+ return{giro,volume,sym,path,price,book,watch,days,vol,on:f=>cb=f,get age(){return last?Date.now()-last:Infinity},get ready(){return PX.size>0}}
 })();

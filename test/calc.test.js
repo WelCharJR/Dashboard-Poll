@@ -26,3 +26,11 @@ const o=C.run({...d,p0:4000},'2026-12-31');near(o.q0.x,0);near(o.down.avg,Math.s
 // recuperação: vender de P a T tem média = custo líquido
 const T=r.down.net**2/2700;near(Math.sqrt(2700*T),r.down.net);
 console.log('cálculos: ok');
+{// previsão: no rendimento previsto, o necessário é exatamente o que existe hoje; o dobro pede o dobro de volume
+ const a=require('assert'),C=new Function(require('fs').readFileSync(require('path').join(__dirname,'../src/calc.js'),'utf8')+';return Calc')();
+ const m={L:10,others:990,fee:.003,hist:Array.from({length:60},(_,i)=>({lo:95,hi:105,v:1e6+(i%7)*1e4}))},f=C.forecast(100,80,125,m,.6,30),near=(x,y)=>a(Math.abs(x/y-1)<1e-9,x+' '+y);
+ near(f.needV(f.est),f.V);near(f.needOthers(f.est),990);near(f.needV(2*f.est),2*f.V);near(f.est,f.V*.003*.01*f.stay*30);a(f.low<=f.est&&f.est<=f.high&&f.stay>0&&f.stay<1);
+ near(f.past,m.hist.slice(-30).reduce((s,h)=>s+h.v,0)*.003*.01);near(C.forecast(100,80,125,{...m,paid:2},.6,30).past,20);
+ a.equal(C.inside(90,110,200,300),0);a.equal(C.inside(90,110,50,300),1);near(C.inside(90,110,90,Math.sqrt(9900)),.5);near(C.forecast(100,0,Infinity,m,.6,30).stay,1);
+ // liquidez exigida, recolocada na conta, devolve o alvo
+ const T=f.est*1.5,g=C.forecast(100,80,125,{...m,others:f.needOthers(T)},.6,30);near(g.est,T);console.log('previsão: ok')}

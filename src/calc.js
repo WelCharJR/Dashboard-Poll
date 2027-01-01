@@ -5,6 +5,18 @@ const Calc={
  cdf(z){const t=1/(1+.2316419*Math.abs(z)),d=Math.exp(-z*z/2)*.3989422804*t*(.31938153+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return z>0?1-d:d},
  probIn(P,a,b,vol,days){const s=vol*Math.sqrt(days/365),z=k=>k===Infinity?1:k<=0?0:Calc.cdf((Math.log(k/P)+s*s/2)/s);return z(b)-z(a)},
  root(f,lo,hi){let A=f(lo),B=f(hi);if(!(A*B<0))return null;for(let i=0;i<120;i++){const m=Math.sqrt(lo*hi),v=f(m);if(v*A>0)lo=m;else hi=m}return Math.sqrt(lo*hi)},
+ // erro típico ao prever a semana seguinte: 5 pools, 5 semanas cada (dez/2026); metade dos casos ficou dentro dele
+ ERRO:1.6,
+ // parte do dia em que o preço esteve na faixa, pela mínima e máxima do dia
+ inside(lo,hi,a,b){if(!(hi>lo*1.000001))return lo>=a&&lo<=b?1:0;const x=Math.max(lo,a),y=Math.min(hi,b);return y>x?Math.log(y/x)/Math.log(hi/lo):0},
+ // previsão de taxas: m={L minha, others liquidez dos demais, fee, paid taxa real por unidade de liquidez em 30 dias (se houver), hist:[{lo,hi,v}] do mais antigo ao mais novo, v na moeda da cotação}
+ forecast(P,a,b,m,vol,days){
+  const mean=x=>x.reduce((s,v)=>s+v,0)/(x.length||1),last=m.hist.slice(-30),V=mean(m.hist.slice(-7).map(h=>h.v)),share=m.L/(m.L+m.others),k=m.fee;
+  let stay=0;for(let i=0;i<24;i++)stay+=Calc.probIn(P,a,b,vol,(i+.5)/24*days)/24;
+  const per=v=>v*k*share*stay*days,was=last,inn=was.map(h=>Calc.inside(h.lo,h.hi,a,b));
+  return{V,share,stay,est:per(V),low:per(V)/Calc.ERRO,high:per(V)*Calc.ERRO,pastDays:was.length,past:was.reduce((s,h,i)=>s+h.v*inn[i],0)*(m.paid?m.paid*m.L/(was.reduce((s,h)=>s+h.v,0)||1):k*share),pastIn:mean(inn),
+   // o que precisa se manter para render T no período
+   needV:T=>T/(k*share*stay*days),needOthers:T=>m.L*(V*k*stay*days/T-1)}},
  run(d,today){
   const a=d.full?0:d.a,b=d.full?Infinity:d.b,{p0,p,v0,fees,cost}=d,net=fees-cost;
   const L=v0/Calc.value(1,p0,a,b),q0=Calc.amounts(L,p0,a,b),q=Calc.amounts(L,p,a,b);
