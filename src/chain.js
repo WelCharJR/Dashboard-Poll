@@ -12,7 +12,9 @@ const Chain=(()=>{
  const UNI='0xC36442b4a4522E871399CD717aBDD847Ab11FE88',CAKE='0x46A15B0b27311cedF172AB29E4f4766fbE7F4364';
  const N={eth:['Ethereum','ETH',['https://ethereum-rpc.publicnode.com','https://eth.drpc.org']],arb:['Arbitrum','ETH',['https://arbitrum-one-rpc.publicnode.com','https://arbitrum.drpc.org']],base:['Base','ETH',['https://base-rpc.publicnode.com','https://base.drpc.org']],pol:['Polygon','POL',['https://polygon-bor-rpc.publicnode.com','https://polygon.drpc.org']],op:['Optimism','ETH',['https://optimism-rpc.publicnode.com','https://optimism.drpc.org']],bsc:['BNB Chain','BNB',['https://bsc-rpc.publicnode.com','https://bsc.drpc.org']],sol:['Solana','SOL',['https://solana-rpc.publicnode.com']]};
  // servidores que guardam o passado da rede
- const ARC={eth:['https://eth.drpc.org','https://mainnet.gateway.tenderly.co'],arb:['https://arb-one.api.pocket.network','https://arb-pokt.nodies.app'],base:['https://base.drpc.org','https://base.gateway.tenderly.co'],pol:['https://polygon.drpc.org','https://polygon.gateway.tenderly.co'],op:['https://optimism.drpc.org','https://optimism.gateway.tenderly.co'],bsc:['https://bsc.api.pocket.network','https://bsc.api.pocket.network']};
+ const ARC=Object.fromEntries(Object.entries({eth:['eth.drpc.org','eth-mainnet.public.blastapi.io','eth.api.pocket.network','mainnet.gateway.tenderly.co'],arb:['arbitrum-one.public.blastapi.io','arb-one.api.pocket.network','arb-pokt.nodies.app'],base:['mainnet.base.org','base-mainnet.public.blastapi.io','base.api.pocket.network','base.drpc.org'],pol:['polygon.drpc.org','poly.api.pocket.network','polygon.gateway.tenderly.co'],op:['mainnet.optimism.io','optimism.drpc.org','op.api.pocket.network'],bsc:['bsc-mainnet.public.blastapi.io','bsc.api.pocket.network']}).map(([k,v])=>[k,v.map(h=>'https://'+h)]));
+ // alterna o primeiro servidor para não pesar sempre no mesmo
+ let gira=0;const arc=net=>{const a=ARC[net],i=gira++%Math.min(2,a.length),o=[...a.slice(i),...a.slice(0,i)];return[...o,...o]};
  // v3: [gerente de posições]; v4: [gerente de posições, leitor de estado]
  const SRC={eth3:['eth','Uniswap v3',UNI],arb3:['arb','Uniswap v3',UNI],base3:['base','Uniswap v3','0x03a520b32C04BF3bEEf7BEb72E919cf822Ed34f1'],pol3:['pol','Uniswap v3',UNI],op3:['op','Uniswap v3',UNI],bsc3:['bsc','Uniswap v3','0x7b8A01B39D58278b5DE7e48c8449c9f4F5170613'],
   eth4:['eth','Uniswap v4','0xbd216513d74c8cf14cf4747e6aaa6420ff64ee9e','0x7ffe42c4a5deea5b0fec41c94c136cf115597227'],arb4:['arb','Uniswap v4','0xd88f38f930b7952f2db2432cb002e7abbf3dd869','0x76fd297e2d437cd7f76d50f01afe6160f86e9990'],base4:['base','Uniswap v4','0x7c5f5a4bbd8fd63184577525326123b519429bdc','0xa3c0c9b65bad0b08107aa264b0f3db444b867a71'],pol4:['pol','Uniswap v4','0x1ec2ebf4f37e7363fdfe3551602425af0b3ceef9','0x5ea1bd7974c8a611cbab0bdcafcb1d9cc9b3ba5a'],op4:['op','Uniswap v4','0x3c3ea4b57a46241e54610e5f022e5c45859a1017','0xc18a3169788f4f75a170290584eca6395c75ecdb'],bsc4:['bsc','Uniswap v4','0x7a4a5c919ae2541aed11041a1aeee68f1287f95b','0xd13dd3d6e93f276fafc9db9e6bb47c1180aee0c4'],
@@ -20,7 +22,7 @@ const Chain=(()=>{
  class Revert extends Error{}
  async function call(net,to,fn,args='',from,blk){
   const body=JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_call',params:[{to,data:'0x'+sel(fn)+args,...(from?{from}:{})},blk||'latest']});let err;
-  for(const u of blk?[...ARC[net],...ARC[net]]:N[net][2])try{const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body,signal:AbortSignal.timeout(12000)});const j=await r.json();
+  for(const u of blk?arc(net):N[net][2])try{const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body,signal:AbortSignal.timeout(12000)});const j=await r.json();
    if(j.error){if(j.error.code===3||/revert/i.test(j.error.message||''))throw new Revert(j.error.message);throw Error(j.error.message)}if(typeof j.result!=='string'||j.result.length<66)throw new Revert('vazio');return j.result}catch(e){if(e instanceof Revert)throw e;err=e}
   throw err}
  const meta=new Map();
@@ -47,19 +49,39 @@ const Chain=(()=>{
   // cotação: dólar > BTC > ETH > moeda da rede; sem preferência, fica token0 cotado em token1
   const rk=s=>/USD|DAI|FRAX|EUR|BRL/i.test(s)?4:/BTC/i.test(s)?3:/^(W?ETH|.*ETH)$/i.test(s)?2:/^W?(BNB|POL|MATIC|SOL)$/i.test(s)?1:0,inv=rk(t0.s)>rk(t1.s);
   const x=Number(f0)/10**t0.d,y=Number(f1)/10**t1.d;
-  return{base:inv?t1.s:t0.s,quote:inv?t0.s:t1.s,a:inv?1/pb:pa,b:inv?1/pa:pb,p:inv?1/P:P,fb:inv?y:x,fq:inv?x:y,L:Number(L)/10**((t0.d+t1.d)/2),full,fee:fee/1e4,pool,dec:(t0.d+t1.d)/2,d:[t0.d,t1.d],inv,t:Date.now()}}
+  return{base:inv?t1.s:t0.s,quote:inv?t0.s:t1.s,a:inv?1/pb:pa,b:inv?1/pa:pb,p:inv?1/P:P,fb:inv?y:x,fq:inv?x:y,L:Number(L)/10**((t0.d+t1.d)/2),full,fee:fee/1e4,pool,dec:(t0.d+t1.d)/2,d:[t0.d,t1.d],inv,tk:[tl,tu],t:Date.now()}}
  // liquidez que está recebendo taxas agora (mesma unidade de L) e a parte da taxa que vai para quem põe liquidez
  async function market(src,c){const[net,nm,,sv]=SRC[src],u=v=>Number(v)/10**c.dec;
   if(src==='orca'){const[p]=await accounts([c.pool]);return{act:u(le(p.b,49,16)),fee:Number(le(p.b,45,2))/1e6*(1-Number(le(p.b,47,2))/1e4)}}
   if(sv){const id=c.pool.slice(2),[l,s]=await Promise.all([call(net,sv,'getLiquidity(bytes32)',id),call(net,sv,'getSlot0(bytes32)',id)]);return{act:u(word(l,0)),fee:Number(word(s,3))/1e6}}
   const[l,s]=await Promise.all([call(net,c.pool,'liquidity()'),call(net,c.pool,'slot0()')]),x=Number(word(s,5)),k=/Pancake/.test(nm)?((x&65535)+(x>>>16))/2e4:([x%16,x>>4].reduce((a,n)=>a+(n?1/n:0),0))/2;return{act:u(word(l,0)),fee:c.fee/100*(1-k)}}
  // taxas que a pool pagou de verdade por unidade de liquidez ativa nos últimos dias fechados, na moeda da cotação: {7:x, 30:y}
- async function block(net,n){let err;for(const u of[...ARC[net],...ARC[net]])try{const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_getBlockByNumber',params:[n?'0x'+n.toString(16):'latest',false]}),signal:AbortSignal.timeout(12000)}),b=(await r.json()).result;if(b)return[Number(b.number),Number(b.timestamp)]}catch(e){err=e}throw err||Error('bloco')}
+ async function block(net,n){let err;for(const u of arc(net))try{const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_getBlockByNumber',params:[n?'0x'+n.toString(16):'latest',false]}),signal:AbortSignal.timeout(12000)}),b=(await r.json()).result;if(b)return[Number(b.number),Number(b.timestamp)]}catch(e){err=e}throw err||Error('bloco')}
  async function growth(src,c,days=[7,30]){const[net,,,sv]=SRC[src];if(src==='orca')return null;
   const[n0,t0]=await block(net),guess=n0-Math.round(864e3/{eth:12,arb:.25,base:2,pol:2,op:2,bsc:.5}[net]),[n1,t1]=await block(net,guess),rate=(n0-n1)/(t0-t1),mid=Math.floor(t0/86400)*86400;
   const at=async t=>{const blk='0x'+Math.round(n0-(t0-t)*rate).toString(16);if(sv){const r=await call(net,sv,'getFeeGrowthGlobals(bytes32)',c.pool.slice(2),undefined,blk);return[word(r,0),word(r,1)]}return(await Promise.all(['feeGrowthGlobal0X128()','feeGrowthGlobal1X128()'].map(f=>call(net,c.pool,f,'',undefined,blk)))).map(r=>word(r,0))};
   const end=await at(mid),out={};for(const D of days)try{const s=await at(mid-D*86400),f=[0,1].map(i=>Number((end[i]-s[i])&M256)/2**128*10**(c.dec-c.d[i]));out[D]=c.inv?f[0]+f[1]*c.p:f[0]*c.p+f[1]}catch{}
   return out}
+ // ---- entrada: tudo o que entrou e saiu da posição, lido do estado dela em blocos passados
+ // cada depósito, retirada ou saque muda a liquidez ou o marcador de taxas; a busca divide o tempo até achar o bloco exato
+ const DAY={eth:7200,arb:345600,base:43200,pol:43200,op:43200,bsc:192000},MAXEV=40;
+ async function entry(src,id,c,price){if(src==='orca')return entryOrca(id,c,price);
+  const[net,,pm,sv]=SRC[src],hid=w(BigInt(id)),hx=b=>'0x'+b.toString(16);let free=6;const wait=[];
+  // poucas consultas por vez, e pausa quando o servidor gratuito pede
+  const lim=async f=>{if(free)free--;else await new Promise(r=>wait.push(r));try{for(let i=0;;i++)try{return await f()}catch(e){if(e instanceof Revert||i>3)throw e;await new Promise(r=>setTimeout(r,700*2**i))}}finally{wait.length?wait.shift()():free++}};
+  const st=b=>lim(async()=>{try{if(sv){const r=await call(net,sv,'getPositionInfo(bytes32,address,int24,int24,bytes32)',c.pool.slice(2)+w(pm)+w(c.tk[0])+w(c.tk[1])+hid,undefined,hx(b)),L=word(r,0),f=[word(r,1),word(r,2)];return L||f[0]||f[1]?{L,f,o:[0n,0n]}:null}
+   const r=await call(net,pm,'positions(uint256)',hid,undefined,hx(b));return{L:word(r,7),f:[word(r,8),word(r,9)],o:[word(r,10),word(r,11)]}}catch(e){if(e instanceof Revert)return null;throw e}});
+  const sig=s=>s?[s.L,...s.f,...s.o].join():'',ev=[];
+  // alguns blocos atrás, para todos os servidores já terem o dado
+  const head=(await lim(()=>block(net)))[0]-Math.ceil(DAY[net]/1440),now=await st(head);if(!now)throw Error('recente demais');
+  let lo=head,hi=head,sh=now,sl=now;const spans=[];for(let k=1;sl&&lo>1;k*=4){hi=lo;sh=sl;lo=Math.max(1,head-DAY[net]*k);sl=await st(lo);spans.push([lo,sl,hi,sh])}
+  async function dig(a,sa,b,sb){if(sig(sa)===sig(sb))return;if(b-a<=1){if(ev.length>=MAXEV)throw Error('muitas movimentações');ev.push({b,sa,sb});return}const m=Math.floor((a+b)/2),sm=await st(m);await Promise.all([dig(a,sa,m,sm),dig(m,sm,b,sb)])}
+  await Promise.all(spans.map(s=>dig(...s)));ev.sort((x,y)=>x.b-y.b);
+  const a=c.full?0:c.a,z=c.full?Infinity:c.b,u=(v,i)=>Number(v)/10**c.d[i];
+  return Promise.all(ev.map(async({b,sa,sb})=>{const[[,t],s]=await Promise.all([lim(()=>block(net,b)),lim(()=>sv?call(net,sv,'getSlot0(bytes32)',c.pool.slice(2),undefined,hx(b)):call(net,c.pool,'slot0()','',undefined,hx(b)))]),P=(Number(word(s,0))/2**96)**2*10**(c.d[0]-c.d[1]),p=c.inv?1/P:P;
+   const dL=Number(sb.L-(sa?.L||0n))/10**c.dec,q=Math.sqrt(Math.min(Math.max(p,a),z)),x=dL*(1/q-1/Math.sqrt(z)),y=dL*(q-Math.sqrt(a));
+   // taxas que saíram: as geradas no trecho, mais o que estava separado antes, menos o que ficou separado
+   const f=[0,1].map(i=>sa?u((((sb.f[i]-sa.f[i])&M256)*sa.L>>128n)+sa.o[i]-sb.o[i],i):0);return{b,dL,t:t*1000,p,x,y,fb:c.inv?f[1]:f[0],fq:c.inv?f[0]:f[1]}}))}
  // ---- Orca (Solana) ----
  const WP='whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc',B58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
  const un58=s=>{let n=0n;for(const c of s){const i=B58.indexOf(c);if(i<0)throw new Revert('endereço');n=n*58n+BigInt(i)}const o=new Uint8Array(32);for(let i=31;i>=0;i--){o[i]=Number(n&255n);n>>=8n}if(n)throw new Revert('endereço');return o};
@@ -94,6 +116,19 @@ const Chain=(()=>{
   const L=le(p.b,72,16),cur=i32(pl.b,81),owe=[le(p.b,112,8),le(p.b,136,8)];
   if(L){const lo=outside(A,w.tl,w.sp),hi=outside(B,w.tu,w.sp);[165,245].forEach((o,i)=>{const g=le(pl.b,o,16),below=!lo?g:cur<w.tl?g-lo[i]:lo[i],above=!hi?0n:cur<w.tu?hi[i]:g-hi[i],ins=(g-below-above)&M128;owe[i]+=((ins-le(p.b,[96,120][i],16))&M128)*L>>64n})}
   const[t0,t1]=await poolInfo(w.pool,pl.b);return finish(t0,t1,(Number(le(pl.b,65,16))/2**64)**2,w.tl,w.tu,owe[0],owe[1],L,Number(le(pl.b,45,2)),Math.abs(w.tl)>440000&&Math.abs(w.tu)>440000,w.pool)}
+ const SOLH=['https://solana.api.pocket.network','https://solana-rpc.publicnode.com'];
+ async function solp(method,params,ok){let err;for(let i=0;i<6;i++)try{const r=await fetch(SOLH[i%3===1?1:0],{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:AbortSignal.timeout(15000)}),j=await r.json();if(j.error||!ok(j.result))throw Error(j.error?.message||'sem histórico');return j.result}catch(e){err=e;await new Promise(z=>setTimeout(z,i%3===1?900*(i+1):250))}throw err}
+ async function entryOrca(id,c,price){const{pos}=where.get(id)||(await orca(id),where.get(id)),[pl]=await accounts([c.pool]),va=[key(pl.b,133),key(pl.b,213)],dsc=s=>to58(sha256(str('global:'+s)).slice(0,8)),FEE=new Set(['collect_fees','collect_fees_v2'].map(dsc));
+  const sg=(await solp('getSignaturesForAddress',[pos,{limit:1000}],r=>r?.length)).filter(s=>!s.err).reverse();if(sg.length>150)throw Error('muitas movimentações');
+  const out=[],q=[...sg.keys()];await Promise.all([0,1,2,3].map(async()=>{while(q.length){const i=q.shift(),t=await solp('getTransaction',[sg[i].signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:0,commitment:'confirmed'}],r=>r?.meta),m=[0,0],f=[0,0];let hit=0;
+   t.transaction.message.instructions.forEach((o,n)=>{const all=[{...o,stackHeight:1},...(t.meta.innerInstructions.find(z=>z.index===n)?.instructions||[])];
+    all.forEach((w0,j)=>{if(w0.programId!==WP||!w0.accounts?.includes(pos))return;const fee=FEE.has(to58(un58b(w0.data).slice(0,8)));
+     for(let k=j+1;k<all.length&&(all[k].stackHeight||2)>(w0.stackHeight||1);k++){const z=all[k].parsed;if(!z||!/^transfer/.test(z.type))continue;const v=Number(z.info.tokenAmount?.amount??z.info.amount),d=va.indexOf(z.info.destination),s=va.indexOf(z.info.source);if(d>=0){m[d]+=v/10**c.d[d];hit=1}if(s>=0){(fee?f:m)[s]+=fee?v/10**c.d[s]:-v/10**c.d[s];hit=1}}})});
+   if(hit)out.push({i,t:t.blockTime*1000,m,f})}}));
+  return Promise.all(out.sort((a,b)=>a.i-b.i).map(async({t,m,f})=>{const[x,y]=c.inv?[m[1],m[0]]:m,[fb,fq]=c.inv?[f[1],f[0]]:f;return{t,p:ratio(x,y,c)||await price(t),x,y,fb,fq}}))}
+ // dentro da faixa, a proporção entre os dois tokens revela o preço do momento
+ function ratio(x,y,c){if(!(x*y>0))return 0;const sa=c.full?0:Math.sqrt(c.a),ib=c.full?0:1/Math.sqrt(c.b),k=y/x;let lo=sa||1e-12,hi=ib?1/ib:1e12;for(let i=0;i<200;i++){const s=Math.sqrt(lo*hi);(s-sa)/(1/s-ib)<k?lo=s:hi=s}return lo*hi}
+ const un58b=s=>{let n=0n;for(const c of s)n=n*58n+BigInt(B58.indexOf(c));const o=[];while(n){o.unshift(Number(n&255n));n>>=8n}for(const c of s){if(c!=='1')break;o.unshift(0)}return Uint8Array.from(o)};
  // aceita o número ou o link da posição
  function parse(s){s=String(s).trim();const sol=!/0x/i.test(s)&&s.match(/(?<![1-9A-HJ-NP-Za-km-z])[1-9A-HJ-NP-Za-km-z]{32,44}(?![1-9A-HJ-NP-Za-km-z])/g);if(sol&&!/^\d+$/.test(s))return{pid:sol.pop(),src:'orca'};if(/^#?\d{1,12}$/.test(s))return{pid:s.replace('#','')};const m=[...s.split(/[?#]/)[0].matchAll(/\/(\d{1,12})(?=\/|$)/g)].pop();if(!m)return{};const n={ethereum:'eth',mainnet:'eth',arbitrum:'arb',base:'base',polygon:'pol',optimism:'op',bnb:'bsc',bsc:'bsc'}[(s.match(/ethereum|mainnet|arbitrum|base|polygon|optimism|bnb|bsc/i)||[''])[0].toLowerCase()],v=/pancake/i.test(s)?'p':/v4/i.test(s)?'4':/v3/i.test(s)?'3':'',src=n&&v&&SRC[n+v]?n+v:'';return{pid:m[1],src}}
   // posições abertas de uma carteira pública: só os contratos que permitem listar (Uniswap v3 e PancakeSwap v3)
@@ -106,5 +141,5 @@ const Chain=(()=>{
  // separa o que foi colado: carteira, ou uma ou mais posições
  function parseAll(s){s=String(s).trim();const c=s.match(/^0x[0-9a-fA-F]{40}$/);if(c)return{wallet:c[0]};const m=new Map();for(const x of s.split(/[\s,;]+/)){const p=x&&parse(x);if(p&&p.pid)m.set((p.src||'')+p.pid,p)}return{items:[...m.values()].slice(0,20)}}
  const okId=(src,p)=>!!SRC[src]&&(src==='orca'?/^[1-9A-HJ-NP-Za-km-z]{32,44}$/:/^\d{1,12}$/).test(p);
- return{okId,market,growth,wallet,parseAll,un58,to58,sha256,pda,accounts,where,str,keccak,sel,call,read,parse,SRC,N,Revert,w,word}
+ return{okId,market,growth,entry,wallet,parseAll,un58,to58,sha256,pda,accounts,where,str,keccak,sel,call,read,parse,SRC,N,Revert,w,word}
 })();

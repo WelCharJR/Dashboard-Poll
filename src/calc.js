@@ -17,17 +17,22 @@ const Calc={
   return{V,share,stay,est:per(V),low:per(V)/Calc.ERRO,high:per(V)*Calc.ERRO,pastDays:was.length,past:was.reduce((s,h,i)=>s+h.v*inn[i],0)*(m.paid?m.paid*m.L/(was.reduce((s,h)=>s+h.v,0)||1):k*share),pastIn:mean(inn),
    // o que precisa se manter para render T no período
    needV:T=>T/(k*share*stay*days),needOthers:T=>m.L*(V*k*stay*days/T-1)}},
+ // junta as movimentações da posição: o que entrou, o que saiu e as taxas já sacadas, cada uma ao preço do momento
+ entrada(ev){const o={v0:0,out:0,x0:0,y0:0,bx:0,bv:0,col:0,ne:0};for(const e of ev){const X=Math.max(0,e.x),Y=Math.max(0,e.y),sx=Math.max(0,-e.x),sy=Math.max(0,-e.y);o.v0+=X*e.p+Y;o.out+=sx*e.p+sy;o.x0+=e.x;o.y0+=e.y;o.bx+=X;o.bv+=X*e.p;o.col+=e.fb*e.p+e.fq;if(e.x||e.y)o.ne++}
+  const i=ev.find(e=>e.x>0||e.y>0);if(!i||!(o.v0>0))throw Error('sem depósito');o.t=i.t;o.p0=o.bx>0?o.bv/o.bx:i.p;return o},
  run(d,today){
-  const a=d.full?0:d.a,b=d.full?Infinity:d.b,{p0,p,v0,fees,cost}=d,net=fees-cost;
-  const L=v0/Calc.value(1,p0,a,b),q0=Calc.amounts(L,p0,a,b),q=Calc.amounts(L,p,a,b);
-  const V=P=>Calc.value(L,P,a,b),H=P=>q0.x*P+q0.y,pnl=P=>V(P)+net-v0,vs=P=>V(P)+net-H(P);
+  const a=d.full?0:d.a,b=d.full?Infinity:d.b,{p0,p,v0,fees,cost}=d,net=fees-cost,real=d.L>0,out=real?d.out||0:0;
+  const L=real?d.L:v0/Calc.value(1,p0,a,b),q0=real?{x:d.x0,y:d.y0}:Calc.amounts(L,p0,a,b),q=Calc.amounts(L,p,a,b);
+  // pre: quanto os tokens já tinham subido ou caído entre a compra e a entrada; inv: o que saiu do bolso
+  const bx=real?d.bx:q0.x,pre=d.pb>0?(real?d.bv:q0.x*p0)-d.pb*bx:0,inv=v0-pre;
+  const V=P=>Calc.value(L,P,a,b),H=P=>q0.x*P+q0.y,pnl=P=>V(P)+out+net-inv,held=P=>H(P)+out-inv,vs=P=>V(P)+net-H(P);
   const days=Math.max(1,Math.round((Date.parse(today)-Date.parse(d.date))/864e5)||1),daily=fees/days;
   const ps=Math.min(Math.max(p,a),b),lvr=d.vol**2*L*Math.sqrt(ps)/4;
-  const r={a,b,L,q0,q,V,H,pnl,vs,net,days,daily,apr:fees/v0/days*365,value:V(p),il:V(p)-H(p),ilPct:V(p)/H(p)-1,
+  const r={a,b,L,q0,q,bx,pre,inv,out,held,V,H,pnl,vs,net,days,daily,apr:fees/v0/days*365,value:V(p),il:V(p)-H(p),ilPct:V(p)/H(p)-1,
    state:p<=a?'below':p>=b?'above':'in',eff:L/(v0/(2*Math.sqrt(p0))),lvr,volBE:Math.sqrt(4*daily*365/(L*Math.sqrt(ps))),
    be:Calc.root(pnl,p0*1e-9,p0*1e6),beLo:Calc.root(vs,p0*1e-9,p0),beHi:Calc.root(vs,p0,p0*1e6)};
   if(!d.full){const s0=Math.min(Math.max(p0,a),b),lo=Calc.amounts(L,a,a,b),hi=Calc.amounts(L,b,a,b);
-   r.down={bought:lo.x-q0.x,avg:Math.sqrt(s0*a),x:lo.x,cost:v0/lo.x,net:(v0-net)/lo.x,pnl:pnl(a),vs:vs(a)};
-   r.up={sold:q0.x,avg:Math.sqrt(s0*b),y:hi.y,net:q0.x?Math.sqrt(s0*b)+net/q0.x:0,pnl:pnl(b),vs:vs(b)}}
+   r.down={bought:lo.x-q0.x,avg:real&&lo.x>q0.x?q0.y/(lo.x-q0.x):Math.sqrt(s0*a),x:lo.x,cost:v0/lo.x,net:(inv-out-net)/lo.x,pnl:pnl(a),vs:vs(a)};
+   r.up={sold:q0.x,avg:real&&q0.x>0?(hi.y-q0.y)/q0.x:Math.sqrt(s0*b),y:hi.y,net:q0.x?Math.sqrt(s0*b)+net/q0.x:0,pnl:pnl(b),vs:vs(b)}}
   return r}
 };

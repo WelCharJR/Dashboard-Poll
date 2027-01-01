@@ -34,3 +34,13 @@ console.log('cálculos: ok');
  a.equal(C.inside(90,110,200,300),0);a.equal(C.inside(90,110,50,300),1);near(C.inside(90,110,90,Math.sqrt(9900)),.5);near(C.forecast(100,0,Infinity,m,.6,30).stay,1);
  // liquidez exigida, recolocada na conta, devolve o alvo
  const T=f.est*1.5,g=C.forecast(100,80,125,{...m,others:f.needOthers(T)},.6,30);near(g.est,T);console.log('previsão: ok')}
+{// preço de compra e várias movimentações
+ const s=C.run({...d,pb:3600},'2026-12-31');near(s.pre,r.q0.x*(3200-3600));near(s.pnl(2700),r.pnl(2700)+s.pre);near(s.vs(2700),r.vs(2700));assert(s.be>r.be);
+ // com o preço de compra igual ao da entrada nada muda
+ near(C.run({...d,pb:3200},'2026-12-31').pnl(2700),r.pnl(2700));
+ // um só depósito lido da blockchain dá o mesmo que informar à mão
+ const ev=(p,L,fb=0,fq=0)=>{const z=C.amounts(Math.abs(L),p,2800,3600),k=Math.sign(L);return{t:0,p,x:z.x*k,y:z.y*k,fb,fq}},e1=C.entrada([ev(3200,r.L)]),u=C.run({...d,...e1,L:r.L},'2026-12-31');for(const P of[2500,3000,3900])near(u.pnl(P),r.pnl(P));near(u.down.avg,r.down.avg);near(u.up.avg,r.up.avg);near(u.down.net,r.down.net);near(u.vs(2700),r.vs(2700));
+ // entra, dobra, retira um terço e saca taxas: o dinheiro fecha na mão
+ const m=[ev(3200,10),ev(3000,20,.01,5),ev(3400,-10,0,0)],e=C.entrada(m),w=C.run({...d,...e,L:20,fees:e.col,cost:0,pb:0},'2026-12-31'),val=(p,L)=>C.value(L,p,2800,3600);
+ near(e.col,35);near(w.pnl(3100),val(3100,20)+val(3400,10)+35-val(3200,10)-val(3000,20));near(w.vs(3100),val(3100,20)+35-(m.reduce((a,v)=>a+v.x,0)*3100+m.reduce((a,v)=>a+v.y,0)));
+ const g=C.run({...d,...e,L:20,fees:e.col,cost:0,pb:4000},'2026-12-31');near(g.inv,4000*e.bx+(e.v0-e.bv));assert.throws(()=>C.entrada([]));console.log('entrada: ok')}

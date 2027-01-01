@@ -55,3 +55,7 @@ Usa [three.js](https://threejs.org) 0.149 (licença MIT, em `vendor/`).
 ## Lago
 
 Cada nenúfar é uma pool: o tamanho é o valor aplicado, a flor abre com o preço na faixa. A água fica verde no ganho, coral na perda, e mais agitada quando o preço oscila mais. Dá para parar o movimento em Ajustes.
+
+## Entrada e preço de compra
+
+Para pools adicionadas pelo número ou pela carteira, o app lê na blockchain cada depósito, retirada e saque. Se você comprou o token antes, informe o preço médio em Sua entrada: o resultado passa a contar desde a compra.

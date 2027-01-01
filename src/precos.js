@@ -19,6 +19,8 @@ const Precos=(()=>{
  async function days(b,q){const r=path(b,q);if(!r?.length)return null;const k=sym(b)+sym(q);if(mem.has(k))return mem.get(k);
   const a=await Promise.all(r.map(([s])=>get(`klines?symbol=${encodeURIComponent(s)}&interval=1d&limit=1000`))),maps=a.map(z=>new Map(z.map(x=>[x[0],+x[4]])));
   const o=a[0].map(x=>{let v=1;for(let i=0;i<r.length;i++){const c=maps[i].get(x[0]);if(!c)return null;v*=r[i][1]?1/c:c}return[x[0],v]}).filter(Boolean);mem.set(k,o);return o}
+ // preço do par em um minuto do passado
+ async function em(b,q,t){const r=path(b,q);if(!r)throw Error('sem preço');let v=1;for(const[s,i]of r){const k=await get(`klines?symbol=${encodeURIComponent(s)}&interval=1m&startTime=${Math.floor(t/6e4)*6e4}&limit=1`);if(!(k[0]&&Math.abs(k[0][0]-t)<36e5))throw Error('sem preço');v*=i?1/+k[0][4]:+k[0][4]}return v}
  // volatilidade anual pelos últimos 30 dias fechados
  function vol(d){const c=(d||[]).slice(-32,-1).map(x=>x[1]);if(c.length<10)return 0;const l=c.slice(1).map((v,i)=>Math.log(v/c[i])),m=l.reduce((a,v)=>a+v,0)/l.length;return Math.sqrt(l.reduce((a,v)=>a+(v-m)**2,0)/(l.length-1)*365)}
  // negociações diárias de uma pool (GeckoTerminal), na nossa orientação: [{d, lo, hi, v}] só com dias fechados
@@ -30,5 +32,5 @@ const Precos=(()=>{
   // só dias fechados: o que foi lido hoje vale até a virada do dia
   const hoje=Math.floor(Date.now()/864e5),K='pools-vol';let G={};try{G=JSON.parse(localStorage.getItem(K))||{}}catch{}if(G.dia!==hoje)G={dia:hoje};if(Array.isArray(G[k]))return G[k].map(([d,lo,hi,v])=>({d,lo,hi,v}));for(let i=0;;i++){const r=await fetch(`https://api.geckoterminal.com/api/v2/networks/${GT[net]}/pools/${pool}/ohlcv/day?limit=91&currency=token`,{signal:AbortSignal.timeout(12000)}).catch(e=>({status:429}));
    if(r.ok){const h=giro((await r.json()).data.attributes.ohlcv_list,P);vm.set(k,{t:Date.now(),h});if(h.length)try{G[k]=h.map(z=>[z.d,z.lo,z.hi,z.v].map(x=>+x.toPrecision(10)));localStorage.setItem(K,JSON.stringify(G))}catch{}return h}if(r.status===404)return[];if(i>2)throw Error('volume '+r.status);await new Promise(z=>setTimeout(z,4000*(i+1)))}}
- return{giro,volume,sym,path,price,book,watch,days,vol,on:f=>cb=f,get age(){return last?Date.now()-last:Infinity},get ready(){return PX.size>0}}
+ return{em,giro,volume,sym,path,price,book,watch,days,vol,on:f=>cb=f,get age(){return last?Date.now()-last:Infinity},get ready(){return PX.size>0}}
 })();
