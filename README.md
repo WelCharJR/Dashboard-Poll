@@ -12,6 +12,7 @@ App instalável (PWA) para acompanhar posições em pools de liquidez: mostra se
 - Perda impermanente, LVR, preço de empate, hedge e comparação de larguras de faixa.
 - Relevo 3D do resultado por preço e por dia.
 - Histórico diário e backup em arquivo.
+- Exemplo pronto com cinco pools em situações diferentes: abra o app com `#exemplo` no fim do endereço. Não mexe nas pools salvas.
 
 ## Usar neste computador
 
@@ -48,6 +49,7 @@ Não há servidor próprio, conta nem conexão com carteira. As posições ficam
 | `src/precos.js` | preço ao vivo e histórico da Binance |
 | `src/dados.js` | posições salvas no aparelho |
 | `src/app.js` | telas e navegação |
+| `src/exemplo.js` | carteira de exemplo |
 | `sw.js` | funcionamento sem internet |
 
 Usa [three.js](https://threejs.org) 0.149 (licença MIT, em `vendor/`).

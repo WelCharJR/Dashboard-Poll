@@ -44,3 +44,8 @@ console.log('cálculos: ok');
  const m=[ev(3200,10),ev(3000,20,.01,5),ev(3400,-10,0,0)],e=C.entrada(m),w=C.run({...d,...e,L:20,fees:e.col,cost:0,pb:0},'2026-12-31'),val=(p,L)=>C.value(L,p,2800,3600);
  near(e.col,35);near(w.pnl(3100),val(3100,20)+val(3400,10)+35-val(3200,10)-val(3000,20));near(w.vs(3100),val(3100,20)+35-(m.reduce((a,v)=>a+v.x,0)*3100+m.reduce((a,v)=>a+v.y,0)));
  const g=C.run({...d,...e,L:20,fees:e.col,cost:0,pb:4000},'2026-12-31');near(g.inv,4000*e.bx+(e.v0-e.bv));assert.throws(()=>C.entrada([]));console.log('entrada: ok')}
+{// exemplo: cada pool cai na situação prevista, com preços subindo, caindo ou sem histórico
+ const E=new Function('Calc',ler('exemplo.js')+';return Exemplo')(C),D=864e5,h=f=>Array.from({length:200},(_,i)=>[Math.floor(Date.now()/D)*D-(199-i)*D,f(i)]);
+ for(const dias of[h(i=>100+25*Math.sin(i/22)),h(i=>100+25*Math.cos(i/22)),[]])for(const x of E.LISTA){const p=dias.at(-1)?.[1]||100,z=E.pool(x,dias,p,.6),q=C.run({...z,p},'2027-01-01');
+  assert(z.fees>=0&&z.hist.every(v=>Number.isFinite(v.pnl)));if(x.tipo==='in')assert.equal(q.state,'in');if(!dias.length&&['below','above'].includes(x.tipo))assert.equal(q.state,x.tipo)}
+ console.log('exemplo: ok')}
