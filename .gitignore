@@ -1,0 +1,14 @@
+# segredos
+.env
+.env.*
+*.pem
+*.key
+# pacotes e saídas de build
+node_modules/
+dist/
+build/
+*.log
+# dados pessoais exportados pelo app
+pools-backup-*.json
+# configuração local de ferramentas
+.claude/

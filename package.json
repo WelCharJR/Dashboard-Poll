@@ -1,0 +1,10 @@
+{
+  "name": "painel-de-pools",
+  "private": true,
+  "version": "1.0.0",
+  "description": "App instalável para acompanhar pools de liquidez, com preço ao vivo",
+  "scripts": {
+    "start": "node servidor.js",
+    "test": "node test/calc.test.js && node test/chain.test.js"
+  }
+}

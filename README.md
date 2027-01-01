@@ -1,0 +1,48 @@
+# Painel de pools ao vivo
+
+App instalável (PWA) para acompanhar posições em pools de liquidez: mostra se você está ganhando ou perdendo, o preço médio quando o preço sai da faixa por cima ou por baixo, as taxas e a comparação com só segurar os tokens.
+
+## O que faz
+
+- Preço ao vivo e volatilidade de 30 dias, com dados públicos da Binance.
+- Taxas a receber lidas da blockchain: Uniswap v3 e v4, PancakeSwap v3 e Orca.
+- Perda impermanente, LVR, preço de empate, hedge e comparação de larguras de faixa.
+- Relevo 3D do resultado por preço e por dia.
+- Histórico diário e backup em arquivo.
+
+## Usar neste computador
+
+Precisa do [Node.js](https://nodejs.org). Não há dependências para instalar.
+
+```
+npm start
+```
+
+Abra http://localhost:8770 e clique em **Instalar app**.
+
+## Testes
+
+```
+npm test
+```
+
+## Privacidade
+
+Não há servidor próprio, conta nem conexão com carteira. As posições ficam no aparelho. O app consulta a Binance (pares), servidores públicos das redes (número ou endereço da posição), a API da Orca (pool) e o Google Fonts. Nunca digite a frase de recuperação da sua carteira.
+
+## Limites
+
+- Saques de taxas antigos precisam ser digitados; recompensas extras não entram.
+- As contas não incluem impostos nem funding. Não é recomendação de investimento.
+
+## Estrutura
+
+| Arquivo | Conteúdo |
+|---|---|
+| `src/calc.js` | cálculos da posição |
+| `src/chain.js` | leitura das blockchains |
+| `src/scene.js` | cenas 3D |
+| `src/app.js` | tela, preço ao vivo e armazenamento |
+| `sw.js` | funcionamento sem internet |
+
+Usa [three.js](https://threejs.org) 0.149 (licença MIT, em `vendor/`).

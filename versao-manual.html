@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Painel de pools de liquidez</title>
+<meta name="claude:search" content="Painel em português para acompanhar posições em pools de liquidez concentrada ou de faixa completa. A pessoa informa faixa, preços, capital e taxas e vê lucro ou prejuízo, perda impermanente, preço médio ao sair por cima ou por baixo, LVR, hedge e comparação de faixas. Faixa verde-escura com gráfico e formulário, tabelas brancas abaixo. Também: calculadora de LP, impermanent loss, Uniswap v3.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1715);--ink:light-dark(#0e1f1b,#e8f0ec);--mute:light-dark(#50625d,#a3b5af);--line:light-dark(#cfd9d5,#2b3d38);--soft:light-dark(#e6f5c8,#173a31);--bad:light-dark(#b3261e,#ff8a78);--deep:#00463c;--lime:#e6f5c8;--coral:#ff8a78;--hodl:#4da3ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.band>*{max-width:1240px;margin-inline:auto}
+.deep{background:var(--deep);color:#fff}
+h1,h2,h3,.big{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,52px)}h2{font-size:clamp(25px,3vw,34px);margin-bottom:8px}h3{font-size:20px;margin-bottom:8px}
+p{margin:0 0 12px;max-width:68ch}.mute{color:var(--mute)}small,.small{font-size:14px}
+.num,td{font-variant-numeric:tabular-nums}
+#sub{font-size:18px;margin-top:12px;color:var(--lime)}#tag{color:var(--lime);margin-bottom:10px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:36px;margin-top:28px;align-items:start}
+#chart{display:block;width:100%;height:370px;touch-action:pan-y}#chart text{font:13px Inter,sans-serif;fill:#fff}
+#tip{min-height:44px;font-size:14px;color:var(--lime);margin-top:6px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 24px;border-top:1px solid #ffffff55;padding-top:18px;margin-top:14px}
+.figs b,.big{display:block;font:700 clamp(21px,2.3vw,28px)/1.15 "Inter Tight",Inter,sans-serif;overflow-wrap:anywhere}
+.figs span{font-size:14px;color:var(--lime)}.neg{color:var(--bad)}.deep .neg{color:var(--coral)}
+form{background:var(--bg);color:var(--ink);padding:20px;border-radius:6px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+form .w{grid-column:1/-1}label{display:block;font-size:14px}
+input,select{width:100%;height:44px;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--mute);border-radius:4px;padding:0 10px;margin-top:3px}
+button{min-height:44px;font:600 15px Inter,sans-serif;border:1px solid var(--ink);border-radius:4px;padding:0 16px;background:transparent;color:inherit;cursor:pointer}
+button.main{background:var(--deep);color:#fff;border-color:var(--deep)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #4da3ff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#msg{font-size:14px;min-height:21px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:20px}
+.side{border-top:3px solid var(--ink);padding-top:16px}.side .big{font-size:36px}
+dl{margin:14px 0;display:grid;grid-template-columns:1fr auto;gap:0}dt,dd{margin:0;padding:8px 0;border-bottom:1px solid var(--line)}dd{text-align:right;font-weight:600;padding-left:12px;font-variant-numeric:tabular-nums}
+.soft{background:var(--soft)}.soft .mute{color:var(--ink)}
+.strats{display:grid;grid-template-columns:1fr 1fr;gap:32px 40px;margin-top:22px}.strats>div{border-top:1px solid var(--ink);padding-top:14px}.strats .big{margin:4px 0 8px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line)}th{font-size:14px;font-weight:600;vertical-align:bottom}th:first-child,td:first-child{text-align:left}
+td button{padding:0 12px}
+.bar{display:grid;grid-template-columns:190px 1fr 130px;gap:12px;align-items:center;padding:7px 0}.track{position:relative;height:20px}.track::before{content:"";position:absolute;left:50%;top:-5px;bottom:-5px;border-left:1px solid var(--ink)}.track i{position:absolute;top:0;bottom:0;background:light-dark(#00705f,#7fcdb4)}.track i.n{background:var(--bad)}.bar b{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{padding:0;border:0;accent-color:#00705f;background:transparent}
+#hist{display:block;width:100%;height:200px}#hist text{font:13px Inter,sans-serif;fill:var(--ink)}
+a{color:inherit}li{margin-bottom:8px;max-width:75ch}ul{padding-left:20px}[hidden]{display:none!important}
+@media(max-width:960px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.two,.strats{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:1fr 1fr}#chart{height:300px}.bar{grid-template-columns:1fr auto}.bar .track{grid-column:1/-1;grid-row:2}
+table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td,.stack td:first-child{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 0;text-align:right}.stack td::before{content:attr(data-l);text-align:left;color:var(--mute)}}
+</style></head><body>
+
+<section class="band deep">
+ <div><div id="tag" class="small"></div><h1 id="title">Painel de pools de liquidez</h1><p id="sub"></p></div>
+ <div class="hero">
+  <div>
+   <svg id="chart" role="img" aria-label="Lucro ou prejuízo da pool e de só segurar os tokens, conforme o preço"></svg>
+   <div id="tip"></div>
+   <div class="figs" id="figs"></div>
+  </div>
+  <form id="form" autocomplete="off">
+   <h3 class="w" id="ftitle">Dados da posição</h3>
+   <label>Token<input id="f-base" maxlength="12"></label>
+   <label>Cotado em<input id="f-quote" maxlength="12"></label>
+   <label class="w">Tipo de pool<select id="f-full"><option value="0">Faixa concentrada (v3, CLMM)</option><option value="1">Faixa completa 50/50 (v2)</option></select></label>
+   <label class="rg">Preço mínimo<input id="f-a" type="number" step="any" min="0"></label>
+   <label class="rg">Preço máximo<input id="f-b" type="number" step="any" min="0"></label>
+   <label>Preço de entrada<input id="f-p0" type="number" step="any" min="0"></label>
+   <label>Preço atual<input id="f-p" type="number" step="any" min="0"></label>
+   <label>Capital depositado<input id="f-v0" type="number" step="any" min="0"></label>
+   <label>Data de abertura<input id="f-date" type="date"></label>
+   <label>Taxas ganhas (total)<input id="f-fees" type="number" step="any" min="0"></label>
+   <label>Custos (gás, swaps)<input id="f-cost" type="number" step="any" min="0"></label>
+   <label>Volatilidade anual %<input id="f-vol" type="number" step="any" min="1"></label>
+   <label>Horizonte em dias<input id="f-days" type="number" step="1" min="1"></label>
+   <div class="w row"><button class="main" id="save" disabled>Salvar posição</button><button type="button" id="new">Nova</button></div>
+   <div class="w" id="msg" role="status">Conectando ao armazenamento…</div>
+  </form>
+ </div>
+</section>
+
+<section class="band">
+ <div><h2>Suas posições</h2><p class="mute">Cada vez que você salva, o resultado do dia entra no histórico. As somas ficam separadas por moeda de cotação.</p>
+ <div id="totals" class="row"></div><div id="list"></div>
+ <div id="hbox" hidden><h3 style="margin-top:28px">Histórico da posição aberta</h3><svg id="hist" role="img" aria-label="Resultado salvo por dia"></svg><div id="htable"></div></div></div>
+</section>
+
+<section class="band soft">
+ <div><h2>Preço médio quando o preço sai da faixa</h2><p>Dentro da faixa, a pool compra o token enquanto ele cai e vende enquanto ele sobe. O preço médio de cada trecho é a média geométrica: √(preço inicial × preço da borda).</p>
+ <div class="two" id="exits"></div></div>
+</section>
+
+<section class="band">
+ <div><h2>Compare com outros caminhos</h2><p class="mute">Arraste o preço final. Todas as opções começam com o mesmo capital, no preço de entrada. A pool inclui as taxas e custos informados; o short não inclui funding.</p>
+ <label style="max-width:520px">Preço final: <b id="simv"></b><input id="sim" type="range" min="0" max="1000" value="500"></label>
+ <div id="bars" style="margin-top:12px"></div></div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div><h2>Estratégias, com os números da sua posição</h2><p class="mute">São contas, não recomendações. Cada uma mostra o que precisa acontecer para funcionar.</p>
+ <div class="strats" id="strats"></div></div>
+</section>
+
+<section class="band soft">
+ <div><h2>Que largura de faixa usar?</h2><p>Simulação de uma nova faixa em torno do preço atual, com a volatilidade e o horizonte do formulário. Faixa estreita concentra mais as taxas, mas sai mais cedo e exige um APR maior para compensar.</p>
+ <table class="stack" id="widths"></table></div>
+</section>
+
+<section class="band">
+ <div><h2>Como as contas são feitas</h2>
+ <ul>
+ <li><b>Resultado:</b> valor na pool + taxas − custos − capital inicial.</li>
+ <li><b>Perda impermanente:</b> valor na pool − valor dos mesmos tokens se você só os tivesse segurado. Não inclui taxas. <a href="https://blog.uniswap.org/uniswap-v3-math-primer-2">Fórmulas de quantidade da Uniswap v3</a>.</li>
+ <li><b>LVR (perda contra rebalanceamento):</b> σ² × L × √P ÷ 4 por ano dentro da faixa, equivalente a σ²/8 do valor em uma pool 50/50 completa. É o custo de negociar com arbitradores a preços defasados. <a href="https://arxiv.org/abs/2208.06046">Milionis e outros, 2022</a>.</li>
+ <li><b>Chance de estar na faixa:</b> modelo lognormal sem tendência, só para o último dia do horizonte. O preço pode sair e voltar antes disso.</li>
+ <li><b>O que os estudos mostram:</b> um trabalho sobre a pool ETH/USDC encontrou <a href="https://arxiv.org/abs/2309.08431">prejuízo médio significativo para quem proveu liquidez</a>; outro mostra que <a href="https://arxiv.org/abs/2205.08904">retorno e risco variam muito entre pools</a>.</li>
+ <li><b>Limites:</b> o preço atual e as taxas são digitados por você. Impostos, funding do short e taxas ganhas em tokens que mudaram de preço não são calculados.</li>
+ </ul></div>
+</section>
+
+<script id="calc">
+// Motor de cálculo: sem DOM, testado separadamente.
+const Calc={
+ amounts(L,P,a,b){const s=Math.sqrt(Math.min(Math.max(P,a),b));return{x:L*(1/s-1/Math.sqrt(b)),y:L*(s-Math.sqrt(a))}},
+ value(L,P,a,b){const q=Calc.amounts(L,P,a,b);return q.x*P+q.y},
+ cdf(z){const t=1/(1+.2316419*Math.abs(z)),d=Math.exp(-z*z/2)*.3989422804*t*(.31938153+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return z>0?1-d:d},
+ probIn(P,a,b,vol,days){const s=vol*Math.sqrt(days/365),z=k=>k===Infinity?1:k<=0?0:Calc.cdf((Math.log(k/P)+s*s/2)/s);return z(b)-z(a)},
+ root(f,lo,hi){let A=f(lo),B=f(hi);if(!(A*B<0))return null;for(let i=0;i<120;i++){const m=Math.sqrt(lo*hi),v=f(m);if(v*A>0)lo=m;else hi=m}return Math.sqrt(lo*hi)},
+ run(d,today){
+  const a=d.full?0:d.a,b=d.full?Infinity:d.b,{p0,p,v0,fees,cost}=d,net=fees-cost;
+  const L=v0/Calc.value(1,p0,a,b),q0=Calc.amounts(L,p0,a,b),q=Calc.amounts(L,p,a,b);
+  const V=P=>Calc.value(L,P,a,b),H=P=>q0.x*P+q0.y,pnl=P=>V(P)+net-v0,vs=P=>V(P)+net-H(P);
+  const days=Math.max(1,Math.round((Date.parse(today)-Date.parse(d.date))/864e5)||1),daily=fees/days;
+  const ps=Math.min(Math.max(p,a),b),lvr=d.vol**2*L*Math.sqrt(ps)/4;
+  const r={a,b,L,q0,q,V,H,pnl,vs,net,days,daily,apr:fees/v0/days*365,value:V(p),il:V(p)-H(p),ilPct:V(p)/H(p)-1,
+   state:p<=a?'below':p>=b?'above':'in',eff:L/(v0/(2*Math.sqrt(p0))),lvr,volBE:Math.sqrt(4*daily*365/(L*Math.sqrt(ps))),
+   be:Calc.root(pnl,p0*1e-9,p0*1e6),beLo:Calc.root(vs,p0*1e-9,p0),beHi:Calc.root(vs,p0,p0*1e6)};
+  if(!d.full){const s0=Math.min(Math.max(p0,a),b),lo=Calc.amounts(L,a,a,b),hi=Calc.amounts(L,b,a,b);
+   r.down={bought:lo.x-q0.x,avg:Math.sqrt(s0*a),x:lo.x,cost:v0/lo.x,net:(v0-net)/lo.x,pnl:pnl(a),vs:vs(a)};
+   r.up={sold:q0.x,avg:Math.sqrt(s0*b),y:hi.y,net:q0.x?Math.sqrt(s0*b)+net/q0.x:0,pnl:pnl(b),vs:vs(b)}}
+  return r}
+};
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const F=['base','quote','full','a','b','p0','p','v0','date','fees','cost','vol','days'],TXT=['base','quote','date'];
+const iso=(t=new Date())=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+const ago=n=>{const t=new Date();t.setDate(t.getDate()-n);return iso(t)};
+const EX={base:'ETH',quote:'USDC',full:0,a:2800,b:3600,p0:3200,p:2700,v0:10000,date:ago(45),fees:420,cost:15,vol:60,days:30};
+const n=(v,m)=>{if(!Number.isFinite(v))return'–';const A=Math.abs(v);return v.toLocaleString('pt-BR',{maximumFractionDigits:m??(A>=1000?0:A>=1?2:6),minimumFractionDigits:m??(A>=1&&A<1000?2:0)})};
+const sg=v=>(Math.abs(v)<.005?'':v>0?'+':'−')+n(Math.abs(v),Math.abs(v)>=1000?0:2),pc=(v,m=1)=>n(v*100,m).replace('-','−')+'%',cl=v=>v<-.005?'neg':'';
+const fdate=s=>String(s).split('-').reverse().join('/');
+let store=null,rows=[],cur=null,D=null,R=null,X=null;
+
+const fill=d=>{for(const k of F)$('f-'+k).value=k==='vol'&&d[k]<=5&&d.saved?d[k]*100:d[k]??'';};
+const raw=()=>Object.fromEntries(F.map(k=>[k,$('f-'+k).value]));
+const read=()=>{const d={};for(const k of F)d[k]=TXT.includes(k)?$('f-'+k).value.trim():Number($('f-'+k).value);d.base=d.base||'Token';d.quote=d.quote||'USD';d.date=d.date||iso();d.vol=d.vol/100;return d};
+const bad=d=>!(d.p0>0&&d.p>0&&d.v0>0)?'Preencha preço de entrada, preço atual e capital com valores acima de zero.':!d.full&&!(d.a>0&&d.b>d.a)?'O preço máximo precisa ser maior que o mínimo, e ambos acima de zero.':!(d.vol>0&&d.days>0)?'Informe volatilidade e horizonte acima de zero.':d.date>iso()?'A data de abertura está no futuro.':'';
+const say=(t,e)=>{$('msg').textContent=t;$('msg').className='w '+(e?'neg':'')};
+
+function render(){
+ document.querySelectorAll('.rg').forEach(e=>e.hidden=$('f-full').value==='1');
+ const d=read(),e=bad(d);if(e){say(e,1);return}if($('msg').classList.contains('neg'))say('');
+ D=d;R=Calc.run(d,iso());const r=R,Q=esc(d.quote),B=esc(d.base),pl=r.pnl(d.p),vh=r.vs(d.p);
+ $('tag').textContent=cur?'Posição salva, aberta há '+r.days+(r.days===1?' dia':' dias'):'Posição ainda não salva. Os números iniciais são um exemplo; troque pelos seus.';
+ $('title').textContent=`${d.base}/${d.quote} está ${Math.abs(pl)<.005?'no zero a zero':(pl>0?'ganhando ':'perdendo ')+n(Math.abs(pl),Math.abs(pl)>=1000?0:2)+' '+d.quote}`;
+ const st={in:'O preço está dentro da faixa e a posição gera taxas.',below:`O preço saiu por baixo: você está 100% em ${d.base} e sem gerar taxas.`,above:`O preço saiu por cima: você está 100% em ${d.quote} e sem gerar taxas.`}[r.state];
+ $('sub').textContent=`${st} ${vh>=0?'Rendeu':'Ficou'} ${n(Math.abs(vh),Math.abs(vh)>=1000?0:2)} ${d.quote} ${vh>=0?'a mais':'abaixo'} do que só segurar os tokens.`;
+ $('figs').innerHTML=[['Retorno total',sg(pl/d.v0*100)+'%',pl],['Valor na pool agora',n(r.value)+' '+Q],['Perda impermanente',sg(r.il)+' '+Q+' ('+pc(r.ilPct)+')',r.il],['Taxas menos custos',sg(r.net)+' '+Q,r.net],['APR das taxas',pc(r.apr)],['Preço de empate',r.be?n(r.be):'não há']].map(([l,v,c])=>`<div><span>${l}</span><b class="${cl(c??0)}">${v}</b></div>`).join('');
+ chart();exits(r,d,Q,B);sim();strats(r,d,Q,B);widths(d);
+}
+function exits(r,d,Q,B){
+ if(d.full){$('exits').innerHTML='<p>Uma pool de faixa completa nunca sai da faixa: ela sempre mantém os dois tokens, metade do valor em cada um.</p>';return}
+ const dl=a=>'<dl>'+a.map(([k,v,c])=>`<dt>${k}</dt><dd class="${cl(c??0)}">${v}</dd>`).join('')+'</dl>',u=r.down,w=r.up;
+ $('exits').innerHTML=`<div class="side"><h3>Sai por baixo de ${n(d.a)}</h3><div class="mute">${u.bought>1e-12?'Comprou '+n(u.bought)+' '+B+' ao preço médio de':'Nada comprado: a entrada já foi 100% em '+B}</div><div class="big">${u.bought>1e-12?n(u.avg)+' '+Q:'–'}</div>${dl([[`Você fica com`,n(u.x)+' '+B],['Custo médio de toda a posição',n(u.cost)+' '+Q],['Custo médio já com taxas e custos',n(u.net)+' '+Q],['Resultado na borda',sg(u.pnl)+' '+Q,u.pnl],['Contra só segurar',sg(u.vs)+' '+Q,u.vs]])}<p>Abaixo da borda, cada 1 ${Q} de queda custa ${n(u.x)} ${Q}. Para empatar, ${B} precisa valer ${n(u.net)} ${Q}, se você parar de prover e só segurar.</p></div>
+ <div class="side"><h3>Sai por cima de ${n(d.b)}</h3><div class="mute">${w.sold>1e-12?'Vendeu '+n(w.sold)+' '+B+' ao preço médio de':'Nada vendido: a entrada já foi 100% em '+Q}</div><div class="big">${w.sold>1e-12?n(w.avg)+' '+Q:'–'}</div>${dl([['Você fica com',n(w.y)+' '+Q],['Preço de entrada',n(d.p0)+' '+Q],['Venda média já com taxas e custos',w.sold>1e-12?n(w.net)+' '+Q:'–'],['Resultado na borda (máximo sem novas taxas)',sg(w.pnl)+' '+Q,w.pnl],['Contra só segurar',sg(w.vs)+' '+Q,w.vs]])}<p>Acima da borda, o resultado para de crescer. Cada 1 ${Q} de alta adicional é ganho que você deixa de ter em ${n(w.sold)} ${B}.</p></div>`;
+}
+function sim(){
+ if(!R)return;const d=D,lo=d.p0*.4,hi=d.p0*2,P=lo*(hi/lo)**($('sim').value/1000),q=esc(d.quote);
+ $('simv').textContent=n(P)+' '+d.quote+' ('+sg((P/d.p0-1)*100)+'%)';
+ const a=[['Pool + taxas',R.pnl(P)],['Segurar os tokens do depósito',R.H(P)-d.v0],['100% em '+esc(d.base),d.v0*(P/d.p0-1)],['100% em '+q,0],['Pool + short do token inicial',R.pnl(P)-R.q0.x*(P-d.p0)]],m=Math.max(...a.map(x=>Math.abs(x[1])),1e-9);
+ $('bars').innerHTML=a.map(([l,v])=>`<div class="bar"><span>${l}</span><div class="track"><i class="${v<0?'n':''}" style="width:${Math.abs(v)/m*50}%;${v<0?'right':'left'}:50%"></i></div><b>${sg(v)} ${q}</b></div>`).join('');
+}
+function strats(r,d,Q,B){
+ const P=d.p,c=[];
+ const swap=r.value/2*.003;
+ if(!d.full){
+  const k=r.down.net,T=k*k/P;
+  c.push(['Saiu por baixo: vender na recuperação',P<=d.a?(T>P?`${n(P)} a ${n(T)}`:'já acima do custo'):'só após sair por baixo',P<=d.a?(T>P?`Uma nova faixa só com ${B}, do preço atual até ${n(T)}, venderia tudo à média de ${n(k)} ${Q}, seu custo líquido. Empata sem contar as novas taxas, mas só se o preço atravessar a faixa inteira. Se ele continuar caindo, o prejuízo cresce.`:`O preço atual já cobre o custo líquido de ${n(k)} ${Q}.`):`Nesse caso você teria ${n(r.down.x)} ${B} com custo líquido de ${n(k)} ${Q}. A faixa de venda teria teto em custo² ÷ preço do momento.`]);
+  const s=r.up.avg,A=s*s/P;
+  c.push(['Saiu por cima: recomprar na queda',P>=d.b&&r.up.sold>0?`${n(A)} a ${n(P)}`:'só após sair por cima',P>=d.b&&r.up.sold>0?`Uma nova faixa só com ${Q}, do preço atual até ${n(A)}, recompraria à média de ${n(s)} ${Q}, o mesmo preço médio da venda. Se o preço seguir subindo, você fica de fora.`:`Nesse caso você teria vendido à média de ${n(s)} ${Q}. A faixa de recompra teria piso em venda média² ÷ preço do momento.`]);
+ }
+ c.push(['Hedge: neutralizar a direção',r.q.x>1e-12?`Short de ${n(r.q.x)} ${B}`:'Sem exposição agora',`É a quantidade de ${B} que a pool tem agora. O short compensa pequenos movimentos, mas a quantidade muda com o preço e precisa de ajuste. Funding, margem e risco de liquidação ficam por sua conta.`]);
+ const il=r.il<0&&r.daily>0?Math.abs(r.il)/r.daily:0;
+ c.push(['Rebalancear: recentralizar a faixa',r.state==='in'?'Ainda dentro da faixa':`Cerca de ${n(swap)} ${Q} em swap`,`${r.state==='in'?'Se recentralizar agora, o':'O'} custo estimado é de ${n(swap)} ${Q}: troca de metade do valor a 0,3%, sem gás. ${il?`A perda impermanente atual equivale a ${n(il,0)} dias de taxas no seu ritmo médio, e recentralizar a torna definitiva.`:'Não há perda impermanente relevante a realizar, ou ainda não há taxas para comparar.'}`]);
+ c.push(['Taxas pagam o risco?',d.fees>0?`Empata com ${pc(r.volBE,0)} de volatilidade`:'Informe as taxas ganhas',`Com ${pc(d.vol,0)} de volatilidade, o LVR dentro da faixa é de ${n(r.lvr/365)} ${Q} por dia. Suas taxas médias são ${n(r.daily)} por dia. ${r.daily>=r.lvr/365?'As taxas superam esse custo.':'As taxas não cobrem esse custo.'}`]);
+ c.push(['Ganhar de só segurar',r.beLo||r.beHi?`${r.beLo?n(r.beLo):'0'} a ${r.beHi?n(r.beHi):'sem teto'}`:'Fora de alcance hoje',r.net>0?`Com as taxas atuais, a pool vence a carteira parada enquanto o preço estiver nesse intervalo. Ele se alarga conforme entram taxas.`:`As taxas ainda não cobriram os custos, então só segurar está igual ou melhor em qualquer preço.`]);
+ $('strats').innerHTML=c.map(([t,b,p])=>`<div><h3>${t}</h3><div class="big">${b}</div><p>${p}</p></div>`).join('');
+}
+function widths(d){
+ const P=d.p,h=['Faixa','Limites','Concentração','Compra média','Venda média','Resultado no piso','Na faixa em '+n(d.days,0)+' dias','APR para cobrir LVR'];
+ $('widths').innerHTML='<thead><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>'+[.05,.1,.2,.35,.5,1].map(w=>{const a=P/(1+w),b=P*(1+w),v=Calc.value(1,P,a,b),c=['÷×'+n(1+w,2),n(a)+' a '+n(b),n(2*Math.sqrt(P)/v,1)+'×',n(Math.sqrt(P*a)),n(Math.sqrt(P*b)),sg((Calc.value(1,a,a,b)/v-1)*100)+'%',pc(Calc.probIn(P,a,b,d.vol,d.days),0),pc(d.vol**2*Math.sqrt(P)/4/v,0)];return'<tr>'+c.map((x,i)=>`<td data-l="${h[i]}">${x}</td>`).join('')+'</tr>'}).join('')+'</tbody>';
+}
+function chart(px){
+ if(!R)return;const s=$('chart'),W=s.clientWidth,Ht=s.clientHeight,d=D,r=R;if(!W)return;
+ const pts=[d.p0,d.p,...(d.full?[]:[d.a,d.b])],lo=Math.min(...pts)*.85,hi=Math.max(...pts)*1.12*(d.full?1.3:1),m={l:58,r:12,t:42,b:30};
+ const x=P=>m.l+(P-lo)/(hi-lo)*(W-m.l-m.r),G=Array.from({length:121},(_,i)=>lo+(hi-lo)*i/120),h=P=>r.H(P)-d.v0;
+ const ys=G.flatMap(P=>[r.pnl(P),h(P)]).concat(0),y0=Math.min(...ys),y1=Math.max(...ys),y=v=>m.t+(y1-v)/((y1-y0)||1)*(Ht-m.t-m.b);
+ const path=f=>'M'+G.map(P=>x(P).toFixed(1)+','+y(f(P)).toFixed(1)).join('L');
+ const raw=(y1-y0)/4,e=10**Math.floor(Math.log10(raw)),step=[1,2,5,10].map(k=>k*e).find(k=>k>=raw);let g='';
+ if(!d.full)g+=`<rect x="${x(d.a)}" y="${m.t}" width="${x(d.b)-x(d.a)}" height="${Ht-m.t-m.b}" fill="#fff" opacity=".1"/><text x="${(x(d.a)+x(d.b))/2}" y="${Ht-m.b-8}" text-anchor="middle">faixa ativa</text>`;
+ for(let v=Math.ceil(y0/step)*step;v<=y1;v+=step)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="#fff" opacity="${Math.abs(v)<step/1e6?.8:.18}"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${v.toLocaleString('pt-BR',{notation:'compact',maximumFractionDigits:1})}</text>`;
+ const ticks=W<480?3:5;for(let i=0;i<ticks;i++){const P=lo+(hi-lo)*(i+.5)/ticks;g+=`<text x="${x(P)}" y="${Ht-8}" text-anchor="middle">${n(P)}</text>`}
+ g+=`<path d="${path(h)}" fill="none" stroke="var(--hodl)" stroke-width="2" stroke-dasharray="7 4"/><path d="${path(r.pnl)}" fill="none" stroke="var(--lime)" stroke-width="3"/>`;
+ g+=`<line x1="${m.l}" x2="${m.l+24}" y1="14" y2="14" stroke="var(--lime)" stroke-width="3"/><text x="${m.l+30}" y="18">Pool + taxas</text><line x1="${m.l+128}" x2="${m.l+152}" y1="14" y2="14" stroke="var(--hodl)" stroke-width="2" stroke-dasharray="7 4"/><text x="${m.l+158}" y="18">Só segurar</text>`;
+ const P=px==null?d.p:Math.min(hi,Math.max(lo,lo+(px-m.l)/(W-m.l-m.r)*(hi-lo)));X=P;
+ g+=`<line x1="${x(d.p0)}" x2="${x(d.p0)}" y1="${m.t}" y2="${Ht-m.b}" stroke="#fff" opacity=".5" stroke-dasharray="2 4"/><text x="${x(d.p0)+5}" y="${m.t+10}">entrada</text>`;
+ g+=`<line x1="${x(P)}" x2="${x(P)}" y1="${m.t}" y2="${Ht-m.b}" stroke="#fff"/><circle cx="${x(P)}" cy="${y(h(P))}" r="5" fill="var(--hodl)" stroke="var(--deep)" stroke-width="2"/><circle cx="${x(P)}" cy="${y(r.pnl(P))}" r="6" fill="var(--lime)" stroke="var(--deep)" stroke-width="2"/>`;
+ s.innerHTML=g;
+ $('tip').textContent=`${px==null?'Preço atual':'Se o preço for'} ${n(P)}: pool + taxas ${sg(r.pnl(P))} ${d.quote}, só segurar ${sg(h(P))} ${d.quote}.`+(px==null?' Passe o cursor ou toque no gráfico para ver outros preços.':'');
+}
+function history(){
+ const p=rows.find(x=>x.id===cur),h=p?.hist||[];$('hbox').hidden=!h.length;if(!h.length)return;
+ const s=$('hist');s.style.display=h.length<2?'none':'block';const W=s.clientWidth,H=200,v=h.map(k=>k.pnl),lo=Math.min(0,...v),hi=Math.max(0,...v),t=h.map(k=>Date.parse(k.d)),t0=t[0],t1=t[t.length-1];
+ const x=i=>t1===t0?W/2:20+(t[i]-t0)/(t1-t0)*(W-40),y=k=>30+(hi-k)/((hi-lo)||1)*(H-62);
+ s.innerHTML=`<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/><path d="M${v.map((k,i)=>x(i)+','+y(k)).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2"/>`+v.map((k,i)=>`<circle cx="${x(i)}" cy="${y(k)}" r="4" fill="var(--ink)"><title>${esc(fdate(h[i].d))}: ${sg(k)}</title></circle>`).join('')+`<text x="0" y="${H-4}">${esc(fdate(h[0].d))}</text>${t1>t0?`<text x="${W}" y="${H-4}" text-anchor="end">${esc(fdate(h[h.length-1].d))}</text>`:''}<text x="${Math.min(W-90,x(v.length-1))}" y="${y(v[v.length-1])-10}" text-anchor="middle">${sg(v[v.length-1])}</text>`;
+ const c=['Dia','Preço','Taxas','Resultado','Contra segurar'];
+ $('htable').innerHTML='<table class="stack"><thead><tr>'+c.map(k=>`<th>${k}</th>`).join('')+'</tr></thead><tbody>'+h.slice(-15).reverse().map(k=>`<tr><td data-l="Dia">${esc(fdate(k.d))}</td><td data-l="Preço">${n(+k.p)}</td><td data-l="Taxas">${n(+k.f)}</td><td data-l="Resultado" class="${cl(k.pnl)}">${sg(+k.pnl)}</td><td data-l="Contra segurar" class="${cl(k.vh)}">${sg(+k.vh)}</td></tr>`).join('')+'</tbody></table>';
+}
+function list(){
+ const T={};const body=rows.filter(p=>!bad(p)).map(p=>{const r=Calc.run(p,iso()),pl=r.pnl(p.p),vh=r.vs(p.p),t=T[p.quote]??={v:0,pl:0,c:0};t.v+=r.value;t.pl+=pl;t.c+=p.v0;
+  return`<tr><td data-l="Pool"><span><b>${esc(p.base)}/${esc(p.quote)}</b> <small class="mute">${p.full?'faixa completa':n(p.a)+' a '+n(p.b)}</small></span></td><td data-l="Situação">${{in:'Na faixa',below:'Abaixo da faixa',above:'Acima da faixa'}[r.state]}</td><td data-l="Valor">${n(r.value)}</td><td data-l="Resultado" class="${cl(pl)}">${sg(pl)}</td><td data-l="Contra segurar" class="${cl(vh)}">${sg(vh)}</td><td data-l="APR taxas">${pc(r.apr)}</td><td data-l=""><button data-open="${esc(p.id)}" ${p.id===cur?'disabled':''}>${p.id===cur?'Aberta':'Abrir'}</button> <button data-del="${esc(p.id)}">Excluir</button></td></tr>`}).join('');
+ $('totals').innerHTML=Object.entries(T).map(([q,t])=>`<div style="margin-right:36px"><span class="mute">Total em ${esc(q)}</span><div class="big ${cl(t.pl)}">${sg(t.pl)} (${sg(t.pl/t.c*100)}%)</div><span class="small">${n(t.v)} nas pools</span></div>`).join('');
+ $('list').innerHTML=body?'<table class="stack"><thead><tr>'+['Pool','Situação','Valor','Resultado','Contra segurar','APR taxas',''].map(k=>`<th>${k}</th>`).join('')+'</tr></thead><tbody>'+body+'</tbody></table>':'<p><b>Nenhuma posição salva ainda.</b> Preencha os dados da sua pool no formulário acima e use “Salvar posição”.</p>';
+ $('save').textContent=cur?'Salvar atualização':'Salvar posição';$('ftitle').textContent=cur?'Atualizar posição':'Dados da posição';history();
+}
+const open=id=>{const p=rows.find(x=>x.id===id);if(!p)return;cur=id;fill({...p,vol:+(p.vol*100).toFixed(4),saved:0});say('');render();list()};
+const local={k:'pools-lp',get(){try{return JSON.parse(localStorage.getItem(this.k))||[]}catch{return[]}},put(a){localStorage.setItem(this.k,JSON.stringify(a));got(a)}};
+let first=true,touched=false;
+const got=a=>{rows=a.sort((x,y)=>(y.at||0)-(x.at||0));if(cur&&!rows.some(p=>p.id===cur))cur=null;if(first){first=false;if(rows.length&&!touched)return open(rows[0].id)}render();list()};
+async function connect(){
+ let db=null,uid=null;
+ try{db=await window.claude?.use?.('db');const u=db&&await window.claude.use('user');uid=u&&await u.id()}catch{}
+ if(db&&uid){const c='data/users/'+uid;
+  store={set:(id,v)=>db.doc(c+'/'+id).set(v),del:id=>db.doc(c+'/'+id).delete()};
+  db.collection(c).onSnapshot(s=>{got(s.docs.map(k=>({...k.data(),id:k.id})));if(!s.metadata?.fromCache){$('save').disabled=false;if($('msg').textContent.startsWith('Conectando'))say('')}},()=>say('Não foi possível ler as posições salvas. Recarregue a página.',1));
+ }else{store={set:async(id,v)=>local.put([...local.get().filter(p=>p.id!==id),{...v,id}]),del:async id=>local.put(local.get().filter(p=>p.id!==id))};$('save').disabled=false;say('Salvando apenas neste navegador.');got(local.get())}
+}
+$('form').addEventListener('submit',async ev=>{ev.preventDefault();const d=read(),e=bad(d);if(e)return say(e,1);if(!store)return;
+ const r=Calc.run(d,iso()),id=cur||'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),old=rows.find(p=>p.id===id)?.hist||[],k=iso();
+ const rec={...d,at:Date.now(),hist:[...old.filter(x=>x.d!==k),{d:k,p:d.p,f:d.fees,v:r.value,pnl:r.pnl(d.p),vh:r.vs(d.p)}].slice(-730)};
+ $('save').disabled=true;const prev=cur;cur=id;
+ try{await store.set(id,rec);if(!rows.some(p=>p.id===id))rows.unshift({...rec,id});render();list();say('Salvo em '+fdate(k)+'.')}catch{cur=prev;say('Não foi possível salvar. Tente de novo.',1)}$('save').disabled=false});
+$('form').addEventListener('input',()=>{touched=true;render()});
+$('new').onclick=()=>{cur=null;touched=true;fill({...EX,fees:0,cost:0,date:iso(),p:EX.p0});say('Troque os valores pelos da nova posição.');render();list();$('f-base').focus()};
+$('sim').addEventListener('input',sim);
+$('list').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.open){open(b.dataset.open);scrollTo({top:0});return}
+ if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmar exclusão';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Excluir'}},4000);return}
+ const id=b.dataset.del;b.disabled=true;try{await store.del(id);if(cur===id)cur=null;rows=rows.filter(p=>p.id!==id);render();list()}catch{b.disabled=false;say('Não foi possível excluir.',1)}});
+const hov=e=>chart(e.clientX-$('chart').getBoundingClientRect().left);
+$('chart').addEventListener('pointermove',hov);$('chart').addEventListener('pointerdown',hov);$('chart').addEventListener('pointerleave',()=>chart());
+const ro=new ResizeObserver(()=>{chart();history()});ro.observe($('chart'));
+const start=s=>{if(s?.f){for(const k of F)$('f-'+k).value=s.f[k];cur=s.cur;touched=s.touched;if(touched)first=false}else fill(EX);render();list();connect()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({f:raw(),cur,touched}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body></html>
