@@ -1,100 +1,22 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="js"><head><meta charset="utf-8">
-<title>Painel de pools ao vivo</title>
-<meta name="description" content="Acompanhe suas pools de liquidez: lucro ou prejuízo, preço médio de saída, taxas e estratégias, com preço ao vivo.">
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Pools</title>
+<meta name="description" content="Veja na hora se suas pools de liquidez estão ganhando ou perdendo, com preço ao vivo.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://data-api.binance.vision wss://data-stream.binance.vision https://*.publicnode.com https://*.drpc.org https://api.orca.so; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#00463c">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#131829" media="(prefers-color-scheme:dark)">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/192.png"><link rel="apple-touch-icon" href="icons/180.png">
 <meta name="apple-mobile-web-app-title" content="Pools">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/style.css"></head><body><noscript>Este app precisa de JavaScript para funcionar.</noscript>
-
-<section class="band deep">
- <div id="hdr"><div><div id="tag" class="small"></div><h1 id="title">Painel de pools ao vivo</h1><p id="sub"></p></div>
-  <div id="live"><div class="px" id="px">–</div><div id="stat"><i></i><span id="stxt">conectando…</span></div><button id="inst" type="button" hidden>Instalar app</button><p id="ios" hidden>Para instalar no iPhone: Compartilhar, depois Adicionar à Tela de Início.</p></div></div>
- <div id="ruler"><div class="t"></div><div class="r" id="rr"></div><div class="n" id="rn"></div><span id="ra"></span><span id="rb"></span><span class="now" id="rp"></span></div>
- <div class="hero">
-  <div>
-   <div id="sea" class="stage" role="img" aria-label="Relevo 3D do resultado por preço e por dia"></div>
-   <p class="cap" id="seacap"></p>
-   <div class="figs" id="figs"></div>
-  </div>
-  <form id="form" autocomplete="off">
-   <h3 class="w" id="ftitle">Dados da posição</h3>
-   <label class="w">Onde está a posição<select id="f-src"></select></label>
-   <label class="w">Número, endereço ou link da posição<input id="f-pid" placeholder="123456 ou endereço do NFT (Orca)"></label>
-   <div class="w row"><button type="button" id="find">Buscar posição e taxas</button></div>
-   <div class="w small" id="cst" role="status">Opcional. Lê dados públicos da blockchain, sem conectar carteira.</div>
-   <label>Token<input id="f-base" maxlength="12"></label>
-   <label>Cotado em<input id="f-quote" maxlength="12"></label>
-   <label class="w">Tipo de pool<select id="f-full"><option value="0">Faixa concentrada (v3, CLMM)</option><option value="1">Faixa completa 50/50 (v2)</option></select></label>
-   <label class="rg">Preço mínimo<input id="f-a" type="number" step="any" min="0"></label>
-   <label class="rg">Preço máximo<input id="f-b" type="number" step="any" min="0"></label>
-   <label>Preço de entrada<input id="f-p0" type="number" step="any" min="0"></label>
-   <label>Preço atual<input id="f-p" type="number" step="any" min="0"></label>
-   <label>Capital depositado<input id="f-v0" type="number" step="any" min="0"></label>
-   <label>Data de abertura<input id="f-date" type="date"></label>
-   <label>Taxas ganhas (total)<input id="f-fees" type="number" step="any" min="0"></label>
-   <label>Custos (gás, swaps)<input id="f-cost" type="number" step="any" min="0"></label>
-   <label class="w" id="colbox" hidden>Taxas que você já sacou, na moeda de cotação<input id="f-col" type="number" step="any" min="0"></label>
-   <label>Volatilidade anual %<input id="f-vol" type="number" step="any" min="1"></label>
-   <label>Horizonte em dias<input id="f-days" type="number" step="1" min="1"></label>
-   <label class="w chk"><input id="f-auto" type="checkbox" checked>Preço e volatilidade automáticos</label>
-   <div class="w row"><button class="main" id="save" disabled>Salvar posição</button><button type="button" id="new">Nova</button></div>
-   <div class="w" id="msg" role="status"></div>
-  </form>
- </div>
- <div class="pair">
-  <div><h2>Resultado em cada preço</h2><svg id="chart" role="img" aria-label="Lucro ou prejuízo da pool e de só segurar os tokens, conforme o preço"></svg><div id="tip"></div></div>
-  <div><h2>O que há na sua pool</h2><div id="coins" class="stage" role="img" aria-label="Moedas 3D com a composição da pool"></div><div id="mix"><i id="mb" style="background:#4da3ff"></i><i id="mq" style="background:#e6f5c8;flex:1"></i></div><p class="cap" id="mixt"></p></div>
- </div>
- <div id="wbox" style="margin-top:44px" hidden><h2>Últimos 7 dias de preço</h2><p class="cap" id="wcap"></p><svg id="week" role="img" aria-label="Preço por hora nos últimos 7 dias"></svg></div>
-</section>
-
-<section class="band">
- <div><h2>Suas posições</h2><p class="mute">Os preços se atualizam sozinhos e o resultado do dia entra no histórico enquanto o painel estiver aberto. As taxas também, nas posições ligadas à blockchain. As somas ficam separadas por moeda de cotação.</p>
- <div id="totals" class="row"></div><div id="list"></div>
- <div class="row" style="margin-top:18px"><button id="bk">Baixar backup</button><button id="rs">Restaurar backup</button><input id="rsf" type="file" accept=".json,application/json" hidden></div><div id="hbox" hidden><h3 style="margin-top:28px">Histórico da posição aberta</h3><svg id="hist" role="img" aria-label="Resultado salvo por dia"></svg><div id="htable"></div></div></div>
-</section>
-
-<section class="band soft">
- <div><h2>Preço médio quando o preço sai da faixa</h2><p>Dentro da faixa, a pool compra o token enquanto ele cai e vende enquanto ele sobe. O preço médio de cada trecho é a média geométrica: √(preço inicial × preço da borda).</p>
- <div class="two" id="exits"></div></div>
-</section>
-
-<section class="band">
- <div><h2>Compare com outros caminhos</h2><p class="mute">Arraste o preço final. Todas as opções começam com o mesmo capital, no preço de entrada. A pool inclui as taxas e custos informados; o short não inclui funding.</p>
- <label style="max-width:520px">Preço final: <b id="simv"></b><input id="sim" type="range" min="0" max="1000" value="500"></label>
- <div id="bars" style="margin-top:12px"></div></div>
-</section>
-
-<section class="band" style="padding-top:0">
- <div><h2>Estratégias, com os números da sua posição</h2><p class="mute">São contas, não recomendações. Cada uma mostra o que precisa acontecer para funcionar.</p>
- <div class="strats" id="strats"></div></div>
-</section>
-
-<section class="band soft">
- <div><h2>Que largura de faixa usar?</h2><p>Simulação de uma nova faixa em torno do preço atual, com a volatilidade e o horizonte do formulário. Faixa estreita concentra mais as taxas, mas sai mais cedo e exige um APR maior para compensar.</p>
- <table class="stack" id="widths"></table></div>
-</section>
-
-<section class="band">
- <div><h2>Como as contas são feitas</h2>
- <ul>
- <li><b>Resultado:</b> valor na pool + taxas − custos − capital inicial.</li>
- <li><b>Perda impermanente:</b> valor na pool − valor dos mesmos tokens se você só os tivesse segurado. Não inclui taxas. <a href="https://blog.uniswap.org/uniswap-v3-math-primer-2">Fórmulas de quantidade da Uniswap v3</a>.</li>
- <li><b>LVR (perda contra rebalanceamento):</b> σ² × L × √P ÷ 4 por ano dentro da faixa, equivalente a σ²/8 do valor em uma pool 50/50 completa. É o custo de negociar com arbitradores a preços defasados. <a href="https://arxiv.org/abs/2208.06046">Milionis e outros, 2022</a>.</li>
- <li><b>Chance de estar na faixa:</b> modelo lognormal sem tendência, só para o último dia do horizonte. O preço pode sair e voltar antes disso.</li>
- <li><b>O que os estudos mostram:</b> um trabalho sobre a pool ETH/USDC encontrou <a href="https://arxiv.org/abs/2309.08431">prejuízo médio significativo para quem proveu liquidez</a>; outro mostra que <a href="https://arxiv.org/abs/2205.08904">retorno e risco variam muito entre pools</a>.</li>
- <li><b>Limites:</b> o preço vem da Binance e pode diferir um pouco do preço da sua pool. As taxas a receber são lidas da blockchain quando a posição está ligada (Uniswap v3 e v4, PancakeSwap v3, Orca); as já sacadas dependem do que você informar. As posições ficam salvas só neste aparelho; faça backup de vez em quando. Impostos, funding do short e taxas ganhas em tokens que mudaram de preço não são calculados.</li>
- </ul></div>
-</section>
-
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/style.css?v=2">
+</head><body>
+<noscript>Este app precisa de JavaScript para funcionar.</noscript>
+<header><a id="back" href="#inicio" hidden>Voltar</a><span id="brand">Pools</span><span id="net" role="status"></span></header>
+<main id="view"></main>
 <div id="toast" role="status"></div>
-<script src="vendor/three.min.js"></script>
-<script src="src/chain.js"></script>
-<script src="src/calc.js"></script>
-<script src="src/scene.js"></script>
-<script src="src/app.js"></script>
+<script src="src/calc.js?v=2"></script>
+<script src="src/chain.js?v=2"></script>
+<script src="src/precos.js?v=2"></script>
+<script src="src/dados.js?v=2"></script>
+<script src="src/app.js?v=2"></script>
 </body></html>

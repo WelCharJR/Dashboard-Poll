@@ -1,5 +1,5 @@
 // Rede primeiro, cópia guardada como reserva: o app abre sem internet e se atualiza sozinho.
-const V='pools-v1',SHELL=['./','manifest.webmanifest','src/style.css','src/chain.js','src/calc.js','src/scene.js','src/app.js','vendor/three.min.js','icons/192.png'];
+const V='pools-v2',SHELL=['./','manifest.webmanifest','src/style.css?v=2','src/calc.js?v=2','src/chain.js?v=2','src/precos.js?v=2','src/dados.js?v=2','src/app.js?v=2','src/scene.js?v=2','vendor/three.min.js','icons/192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('pools-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

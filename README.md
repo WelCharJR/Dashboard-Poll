@@ -1,9 +1,10 @@
-# Painel de pools ao vivo
+# Pools
 
 App instalável (PWA) para acompanhar posições em pools de liquidez: mostra se você está ganhando ou perdendo, o preço médio quando o preço sai da faixa por cima ou por baixo, as taxas e a comparação com só segurar os tokens.
 
 ## O que faz
 
+- Três telas: suas posições, o detalhe de cada uma e adicionar (cole o link ou o número).
 - Preço ao vivo e volatilidade de 30 dias, com dados públicos da Binance.
 - Taxas a receber lidas da blockchain: Uniswap v3 e v4, PancakeSwap v3 e Orca.
 - Perda impermanente, LVR, preço de empate, hedge e comparação de larguras de faixa.
@@ -41,8 +42,10 @@ Não há servidor próprio, conta nem conexão com carteira. As posições ficam
 |---|---|
 | `src/calc.js` | cálculos da posição |
 | `src/chain.js` | leitura das blockchains |
-| `src/scene.js` | cenas 3D |
-| `src/app.js` | tela, preço ao vivo e armazenamento |
+| `src/scene.js` | relevo 3D |
+| `src/precos.js` | preço ao vivo e histórico da Binance |
+| `src/dados.js` | posições salvas no aparelho |
+| `src/app.js` | telas e navegação |
 | `sw.js` | funcionamento sem internet |
 
 Usa [three.js](https://threejs.org) 0.149 (licença MIT, em `vendor/`).

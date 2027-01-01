@@ -1,14 +1,14 @@
 {
  "id": "./",
- "name": "Painel de pools ao vivo",
+ "name": "Pools",
  "short_name": "Pools",
- "description": "Resultado das suas pools de liquidez, com preço ao vivo.",
+ "description": "Veja na hora se suas pools de liquidez estão ganhando ou perdendo.",
  "lang": "pt-BR",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#00463c",
- "theme_color": "#00463c",
+ "background_color": "#ffffff",
+ "theme_color": "#ffffff",
  "categories": [
   "finance"
  ],
