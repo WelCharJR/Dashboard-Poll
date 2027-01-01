@@ -44,6 +44,20 @@ console.log('cálculos: ok');
  const m=[ev(3200,10),ev(3000,20,.01,5),ev(3400,-10,0,0)],e=C.entrada(m),w=C.run({...d,...e,L:20,fees:e.col,cost:0,pb:0},'2026-12-31'),val=(p,L)=>C.value(L,p,2800,3600);
  near(e.col,35);near(w.pnl(3100),val(3100,20)+val(3400,10)+35-val(3200,10)-val(3000,20));near(w.vs(3100),val(3100,20)+35-(m.reduce((a,v)=>a+v.x,0)*3100+m.reduce((a,v)=>a+v.y,0)));
  const g=C.run({...d,...e,L:20,fees:e.col,cost:0,pb:4000},'2026-12-31');near(g.inv,4000*e.bx+(e.v0-e.bv));assert.throws(()=>C.entrada([]));console.log('entrada: ok')}
+{// remontar: a troca deixa exatamente o que a nova faixa pede e nenhum dinheiro some
+ const P=3000,ok=(x,y,a,b,T)=>{const t=C.troca(x,y,P,a,b,T),L=t.total/C.value(1,P,a,b),u=C.amounts(L,P,a,b);near(t.x,u.x);near(t.y,u.y);const k=t.lado==='compra'?1:t.lado==='venda'?-1:0,X=x+k*t.qx,Y=y+t.mais-k*t.qy;
+   assert(X>=t.x-1e-3*(x+1)&&Y>=t.y-.002*(x*P+y+t.mais));near(X*P+Y+t.custo,x*P+y+t.mais);near(t.x*P+t.y+t.sx*P+t.sy+t.custo,x*P+y+t.mais,2e-3);return t};
+ // só token para uma faixa em volta: vende perto da metade; faixa em volta para outra em volta: nada a trocar
+ let t=ok(2,0,P/1.2,P*1.2);assert.equal(t.lado,'venda');near(t.qx,1,.002);near(t.sx+t.sy,0);
+ t=ok(1,3000,P/1.5,P*1.5);assert.equal(t.lado,'');near(t.custo,0);
+ t=ok(0,6000,P/1.2,P*1.2);assert.equal(t.lado,'compra');near(t.qx,1,.003);
+ // abaixo do preço só aceita a cotação; acima, só o token
+ t=ok(1,1000,2000,P);near(t.x,0);assert.equal(t.lado,'venda');near(t.qx,1);t=ok(1,1000,P,4000);near(t.y,0);near(t.qy,1000);t=ok(1,0,P,4000);assert.equal(t.lado,'');
+ // dinheiro novo e parte do dinheiro
+ t=ok(1,0,P/1.2,P*1.2,6000);near(t.mais,3000);assert.equal(t.lado,'');t=ok(2,0,P/1.2,P*1.2,3000);near(t.total,3000);near(t.qy,1500);near(t.sx,1.5-1500/.997/3000);t=ok(3,3000,P/1.2,P*1.2,4000);assert.equal(t.lado,'');near(t.sx*P+t.sy,8000);
+ for(let i=0;i<400;i++){const r=()=>Math.random();ok(r()*3,r()*9000,P*(.5+r()*.7),P*(1.25+r()),r()<.5?0:r()*2e4)}
+ // previsão: com o dinheiro pedido, a estimativa chega na meta
+ const m={L:10,others:990,fee:.003,hist:Array.from({length:30},()=>({lo:95,hi:105,v:1e6}))},f=C.forecast(100,80,125,m,.6,30);near(f.needL(f.est),10);near(C.forecast(100,80,125,{...m,L:f.needL(f.est*3)},.6,30).est,f.est*3);assert.equal(f.needL(f.est*1e4),Infinity);console.log('remontar: ok')}
 {// exemplo: cada pool cai na situação prevista, com preços subindo, caindo ou sem histórico
  const E=new Function('Calc',ler('exemplo.js')+';return Exemplo')(C),D=864e5,h=f=>Array.from({length:200},(_,i)=>[Math.floor(Date.now()/D)*D-(199-i)*D,f(i)]);
  for(const dias of[h(i=>100+25*Math.sin(i/22)),h(i=>100+25*Math.cos(i/22)),[]])for(const x of E.LISTA){const p=dias.at(-1)?.[1]||100,z=E.pool(x,dias,p,.6),q=C.run({...z,p},'2027-01-01');

@@ -16,7 +16,14 @@ const Calc={
   const per=v=>v*k*share*stay*days,was=last,inn=was.map(h=>Calc.inside(h.lo,h.hi,a,b));
   return{V,share,stay,est:per(V),low:per(V)/Calc.ERRO,high:per(V)*Calc.ERRO,pastDays:was.length,past:was.reduce((s,h,i)=>s+h.v*inn[i],0)*(m.paid?m.paid*m.L/(was.reduce((s,h)=>s+h.v,0)||1):k*share),pastIn:mean(inn),
    // o que precisa se manter para render T no período
-   needV:T=>T/(k*share*stay*days),needOthers:T=>m.L*(V*k*stay*days/T-1)}},
+   needV:T=>T/(k*share*stay*days),needOthers:T=>m.L*(V*k*stay*days/T-1),needL:T=>{const q=T/(V*k*stay*days);return q<1?m.others*q/(1-q):Infinity}}},
+ // para montar a faixa a–b tendo x e y em mãos: quanto de cada ela pede e quanto trocar. T: total que se quer pôr (sem ele, tudo);
+ // o que faltar entra na moeda da cotação. f: custo de trocar
+ troca(x,y,P,a,b,T=0,f=.003){const u=Calc.amounts(1,P,a,b),s=u.x*P/(u.x*P+u.y),mais=T>0?Math.max(0,T-x*P-y):0,Y=y+mais,W=x*P+Y,g=s*W-x*P;
+  let S=g>0?g/(1-f+s*f):g/(1-s*f),tot=W-f*Math.abs(S);if(T>0&&T<tot){tot=T;const dx=s*T-x*P,dy=(1-s)*T-Y;S=dx>0?dx/(1-f):dy>0?-dy/(1-f):0}
+  if(Math.abs(S)<W*.001)S=0;const A=Math.abs(S),X=s*tot/P,Z=(1-s)*tot;
+  // qx e qy: o que muda de mão na troca, já com o custo
+  return{x:X,y:Z,total:tot,mais,lado:S>0?'compra':S<0?'venda':'',qx:S>0?S*(1-f)/P:A/P,qy:S>0?S:A*(1-f),custo:f*A,sx:Math.max(0,x+(S>0?S*(1-f):S)/P-X),sy:Math.max(0,Y-(S>0?S:S*(1-f))-Z)}},
  // junta as movimentações da posição: o que entrou, o que saiu e as taxas já sacadas, cada uma ao preço do momento
  entrada(ev){const o={v0:0,out:0,x0:0,y0:0,bx:0,bv:0,col:0,ne:0};for(const e of ev){const X=Math.max(0,e.x),Y=Math.max(0,e.y),sx=Math.max(0,-e.x),sy=Math.max(0,-e.y);o.v0+=X*e.p+Y;o.out+=sx*e.p+sy;o.x0+=e.x;o.y0+=e.y;o.bx+=X;o.bv+=X*e.p;o.col+=e.fb*e.p+e.fq;if(e.x||e.y)o.ne++}
   const i=ev.find(e=>e.x>0||e.y>0);if(!i||!(o.v0>0))throw Error('sem depósito');o.t=i.t;o.p0=o.bx>0?o.bv/o.bx:i.p;return o},
