@@ -5,14 +5,14 @@ App instalável (PWA) para acompanhar posições em pools de liquidez: mostra se
 ## O que faz
 
 - Segue várias pools de uma vez: cole a carteira pública (Uniswap v3 e PancakeSwap v3), links ou números.
-- Cada pool tem um menu com telas interativas: simular preço, sair da faixa, taxas, previsão de taxas, montar nova faixa, proteger e histórico.
+- Cada pool tem um menu com telas interativas: previsão de taxas, preço e faixa, taxas, seu resultado, montar nova faixa e proteger da queda.
 - A previsão usa o volume dos últimos 7 dias (GeckoTerminal) e as taxas que a pool pagou de verdade, e mostra o volume e a liquidez necessários para cada rendimento.
 - Preço ao vivo: o da própria pool, acompanhado pela Binance entre uma leitura e outra. Volatilidade de 30 dias pela Binance ou, se o par não estiver lá, pelos fechamentos da pool.
 - Pools cotadas em outra moeda também mostram o resultado em dólar, com o câmbio do dia da entrada.
 - Ao montar uma nova faixa, diz quanto de cada moeda colocar e quanto comprar ou vender a partir do que já está na pool.
 - Taxas a receber lidas da blockchain: Uniswap v3 e v4, PancakeSwap v3 e Orca.
 - Perda impermanente, LVR, preço de empate, hedge e comparação de larguras de faixa.
-- Relevo 3D do resultado por preço e por dia.
+- Gráfico de preço: os últimos dias, a faixa e até onde o preço costuma ir, com o resultado em cada preço.
 - Histórico diário e backup em arquivo.
 - Dois estilos, escolhidos em Ajustes: lago impressionista ou piscina com moedas em 3D.
 - Exemplo pronto com cinco pools em situações diferentes: abra o app com `#exemplo` no fim do endereço. Não mexe nas pools salvas.
@@ -48,7 +48,6 @@ Não há servidor próprio, conta nem conexão com carteira. As posições ficam
 |---|---|
 | `src/calc.js` | cálculos da posição |
 | `src/chain.js` | leitura das blockchains |
-| `src/scene.js` | relevo 3D |
 | `src/lago.js` | lago da lista de pools |
 | `src/ponte.js` | ponte da tela de uma pool |
 | `src/piscina.js` | piscina do segundo estilo |
