@@ -70,3 +70,17 @@ console.log('cálculos: ok');
  assert(C.toca(100,120,.6,30)>C.probIn(100,120,Infinity,.6,30));near(C.toca(100,100.0001,.6,30),1,.01);
  // taxas a receber no token mudam com o preço; tempo exato manda no ritmo diário
  const f=C.run({...d,fb:.05,dias:.5},'2026-12-31');near(f.pnl(2700),r.pnl(2700));near(f.pnl(2000)-r.pnl(2000),-.05*700);near(f.daily,840);near((f.down.x+.05)*f.down.net+405-.05*2700,10000);console.log('chances e taxas: ok')}
+
+{// estratégias. Se o preço só oscila, o valor médio da posição no fim é o de hoje menos o risco: confere contra integração numérica
+ const media=(P,a,b,L,vol,T)=>{const s=vol*Math.sqrt(T/365),N=40000;let e=0;for(let i=0;i<N;i++){const z=-8+16*(i+.5)/N;e+=C.value(L,P*Math.exp(s*z-s*s/2),a,b)*Math.exp(-z*z/2)*.3989422804*16/N}return e};
+ for(const[P,a,b,vol,T]of[[100,90,112,.6,30],[100,70,140,.9,90],[88,90,112,.6,30],[120,90,112,.5,60],[100,0,Infinity,.8,90],[100,95,105,.3,7]]){const v=C.value(50,P,a,b),k=C.risco(P,a,b,50,vol,T);near((v-k)/v,media(P,a,b,50,vol,T)/v,6e-5);assert(Math.abs(k/(v-media(P,a,b,50,vol,T))-1)<.02,P+' '+a+' '+k)}
+ near(C.tempo(100,0,Infinity,.6,30).stay,1);
+ // história com preço parado: só taxas; com salto para fora: esperar não rende, remontar volta a render e paga o custo
+ const d=(c,v=1000)=>({lo:c*.999,hi:c*1.001,c,v}),m={L:1,others:999,fee:.003,hist:Array.from({length:31},()=>d(100))},L=1000/C.value(1,100,100/1.1,110);
+ let z=C.passado(m,1000,.1,0);assert.equal(z.n,0);near(z.fim,30*1000*.003*L/(999+L));near(z.dentro,1);near(z.fimSegura,0);
+ const g={...m,hist:[...Array(11).fill(d(100)),...Array(20).fill(d(130))]},e=C.passado(g,1000,.1,Infinity),r=C.passado(g,1000,.1,0,2),t=C.passado(g,1000,.1,3,2);
+ near(e.taxas,10*3*L/(999+L));assert.deepEqual([e.n,r.n,t.n],[0,1,1]);const x=C.value(L,130,100/1.1,110),q=C.troca(0,x,130,130/1.1,143),L2=(q.total-2)/C.value(1,130,130/1.1,143);near(r.taxas,10*3*L/(999+L)+19*3*L2/(999+L2));near(t.taxas,10*3*L/(999+L)+16*3*L2/(999+L2));near(r.custo,x-q.total+2);near(r.serie.at(-1),q.total-2+r.taxas);
+ // reinvestir: o valor recomendado bate todos os outros por busca direta
+ const V=10000,tx=.001,G=3,ano=D=>{let v=V,t=0;for(;t+D<=3650;t+=D)v+=v*tx*D-G*v/V;return v};const u=C.reinvestir(V,tx,G,0);let bom=0,bd=0;for(let D=1;D<200;D+=.5){const k=ano(D)*(1+0);const a=Math.pow(k/V,1/(Math.floor(3650/D)*D));if(a>bom){bom=a;bd=D}}assert(Math.abs(Math.log(bd/u.dias))<.12,bd+' '+u.dias);assert(u.ganho>0&&C.reinvestir(100,.0005,5).ganho<=0);
+ // duas faixas: a troca deixa a soma das duas
+ const P=3000,u1=C.amounts(.3*6000/C.value(1,P,P/1.08,P*1.08),P,P/1.08,P*1.08),u2=C.amounts(.7*6000/C.value(1,P,P/1.5,P*1.4),P,P/1.5,P*1.4),s={x:u1.x+u2.x,y:u1.y+u2.y},w=C.troca(2,0,P,0,0,0,.003,s);near(w.x/w.y,s.x/s.y);near(w.total+w.custo,6000);console.log('estratégias: ok')}

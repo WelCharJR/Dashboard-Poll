@@ -55,6 +55,11 @@ const Chain=(()=>{
   if(src==='orca'){const[p]=await accounts([c.pool]);return{act:u(le(p.b,49,16)),fee:Number(le(p.b,45,2))/1e6*(1-Number(le(p.b,47,2))/1e4)}}
   if(sv){const id=c.pool.slice(2),[l,s]=await Promise.all([call(net,sv,'getLiquidity(bytes32)',id),call(net,sv,'getSlot0(bytes32)',id)]);return{act:u(word(l,0)),fee:Number(word(s,3))/1e6}}
   const[l,s]=await Promise.all([call(net,c.pool,'liquidity()'),call(net,c.pool,'slot0()')]),x=Number(word(s,5)),k=/Pancake/.test(nm)?((x&65535)+(x>>>16))/2e4:([x%16,x>>4].reduce((a,n)=>a+(n?1/n:0),0))/2;return{act:u(word(l,0)),fee:c.fee/100*(1-k)}}
+ // custo da rede agora, em moeda nativa, por transação de pool (cerca de 250 mil de gás); na Solana é quase fixo
+ async function rede(net){if(net==='sol')return .0001;let err;for(const u of N[net][2])try{const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_gasPrice',params:[]}),signal:AbortSignal.timeout(8000)}),j=await r.json();if(j.result)return Number(BigInt(j.result))/1e18*25e4}catch(e){err=e}throw err||Error('rede')}
+ // uma pool qualquer, sem posição, pronta para market e growth. base: símbolo do nosso lado; igual: compara símbolos
+ async function pool(src,id,ta,tb,base,P,igual){const[net]=SRC[src];let t0,t1;if(src==='orca'){const[a]=await accounts([id]);if(!a||a.own!==WP)throw new Revert('pool');[t0,t1]=await poolInfo(id,a.b)}else{const z=[ta,tb].map(x=>/^0xe{40}$/i.test(x)?'0x'+'0'.repeat(40):x).sort((x,y)=>BigInt(x)<BigInt(y)?-1:1);[t0,t1]=await Promise.all(z.map(x=>token(net,x)))}
+  const inv=igual(t1.s,base);if(!inv&&!igual(t0.s,base))throw new Revert('outro token');const o={pool:id,d:[t0.d,t1.d],dec:(t0.d+t1.d)/2,inv,p:P,fee:0,outro:inv?t0.s:t1.s};if(src!=='orca'&&!SRC[src][3])o.fee=Number(word(await call(net,id,'fee()'),0))/1e4;return o}
  // taxas que a pool pagou de verdade por unidade de liquidez ativa nos últimos dias fechados, na moeda da cotação: {7:x, 30:y}
  async function block(net,n){let err;for(const u of arc(net))try{const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_getBlockByNumber',params:[n?'0x'+n.toString(16):'latest',false]}),signal:AbortSignal.timeout(12000)}),b=(await r.json()).result;if(b)return[Number(b.number),Number(b.timestamp)]}catch(e){err=e}throw err||Error('bloco')}
  async function growth(src,c,days=[7,30]){const[net,,,sv]=SRC[src];if(src==='orca')return null;
@@ -141,5 +146,5 @@ const Chain=(()=>{
  // separa o que foi colado: carteira, ou uma ou mais posições
  function parseAll(s){s=String(s).trim();const c=s.match(/^0x[0-9a-fA-F]{40}$/);if(c)return{wallet:c[0]};const m=new Map();for(const x of s.split(/[\s,;]+/)){const p=x&&parse(x);if(p&&p.pid)m.set((p.src||'')+p.pid,p)}return{items:[...m.values()].slice(0,20)}}
  const okId=(src,p)=>!!SRC[src]&&(src==='orca'?/^[1-9A-HJ-NP-Za-km-z]{32,44}$/:/^\d{1,12}$/).test(p);
- return{okId,market,growth,entry,wallet,parseAll,un58,to58,sha256,pda,accounts,where,str,keccak,sel,call,read,parse,SRC,N,Revert,w,word}
+ return{okId,rede,pool,market,growth,entry,wallet,parseAll,un58,to58,sha256,pda,accounts,where,str,keccak,sel,call,read,parse,SRC,N,Revert,w,word}
 })();

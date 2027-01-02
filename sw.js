@@ -1,5 +1,5 @@
 // Rede primeiro, cópia guardada como reserva: o app abre sem internet e se atualiza sozinho.
-const V='pools-v13',SHELL=['./','manifest.webmanifest','src/style.css?v=13','src/calc.js?v=13','src/chain.js?v=13','src/precos.js?v=13','src/dados.js?v=13','src/exemplo.js?v=13','src/app.js?v=13','src/lago.js?v=13','src/ponte.js?v=13','src/piscina.js?v=13','src/modelos.js','vendor/three.min.js','icons/192.png'];
+const V='pools-v14',SHELL=['./','manifest.webmanifest','src/style.css?v=14','src/calc.js?v=14','src/chain.js?v=14','src/precos.js?v=14','src/dados.js?v=14','src/exemplo.js?v=14','src/app.js?v=14','src/lago.js?v=14','src/ponte.js?v=14','src/piscina.js?v=14','src/modelos.js','vendor/three.min.js','icons/192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('pools-')&&x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

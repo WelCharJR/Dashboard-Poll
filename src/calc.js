@@ -11,17 +11,32 @@ const Calc={
  ERRO:1.6,
  // parte do dia em que o preço esteve na faixa, pela mínima e máxima do dia
  inside(lo,hi,a,b){if(!(hi>lo*1.000001))return lo>=a&&lo<=b?1:0;const x=Math.max(lo,a),y=Math.min(hi,b);return y>x?Math.log(y/x)/Math.log(hi/lo):0},
+ // média no prazo, com o preço partindo de P e só oscilando: parte do tempo na faixa e raiz do preço enquanto está nela
+ tempo(P,a,b,vol,days){let stay=0,raiz=0;const N=48,z=k=>k===Infinity?40:k<=0?-40:Math.log(k/P);for(let i=0;i<N;i++){const u=(i+.5)/N,s=vol*Math.sqrt(u*u*days/365),f=2*u/N;stay+=f*(Calc.cdf((z(b)+s*s/2)/s)-Calc.cdf((z(a)+s*s/2)/s));raiz+=f*Math.sqrt(P)*Math.exp(-s*s/8)*(Calc.cdf(z(b)/s)-Calc.cdf(z(a)/s))}return{stay,raiz}},
+ // custo esperado do risco (LVR) no prazo, só enquanto o preço está na faixa
+ risco:(P,a,b,L,vol,days)=>vol*vol*L*Calc.tempo(P,a,b,vol,days).raiz/4*days/365,
+ // uma faixa a–b com o dinheiro M: taxas, risco e o que sobra. baixo e alto: com as taxas 1,6 vez menores ou maiores
+ plano(P,a,b,m,vol,days,M){const L=M/Calc.value(1,P,a,b),f=Calc.forecast(P,a,b,{...m,L},vol,days),risco=Calc.risco(P,a,b,L,vol,days);return{a,b,L,M,taxas:f.est,stay:f.stay,risco,saldo:f.est-risco,baixo:f.low-risco,alto:f.high-risco}},
+ // refaz os últimos dias com uma faixa de largura w em volta do preço. espera: dias seguidos fechando fora antes de remontar (Infinity = nunca); rede: custo fixo de cada vez
+ passado(m,M,w,espera,rede=0){const h=m.hist.filter(z=>z.c>0),d30=m.hist.slice(-30),V=d30.reduce((s,z)=>s+z.v,0)||1,tx=(v,L)=>m.paid?v*m.paid/V*L*(m.others+m.L)/(m.others+L):v*m.fee*L/(m.others+L),fx=p=>w?[p/(1+w),p*(1+w)]:[0,Infinity];
+  let[a,b]=fx(h[0].c),L=M/Calc.value(1,h[0].c,a,b),taxas=0,custo=0,n=0,fora=0,dentro=0;const q0=Calc.amounts(L,h[0].c,a,b),serie=[M],segura=[M];
+  for(const z of h.slice(1)){const i=Calc.inside(z.lo,z.hi,a,b);dentro+=i;taxas+=tx(z.v,L)*i;fora=z.c<=a||z.c>=b?fora+1:0;
+   if(fora>espera){const q=Calc.amounts(L,z.c,a,b),antes=q.x*z.c+q.y;[a,b]=fx(z.c);const t=Calc.troca(q.x,q.y,z.c,a,b);if(t.total>rede){L=(t.total-rede)/Calc.value(1,z.c,a,b);custo+=antes-t.total+rede;n++}fora=0}
+   serie.push(Calc.value(L,z.c,a,b)+taxas);segura.push(q0.x*z.c+q0.y)}
+  return{serie,segura,taxas,custo,n,dias:h.length-1,dentro:dentro/(h.length-1||1),fim:serie.at(-1)-M,fimSegura:segura.at(-1)-M}},
+ // reinvestir: V rende r por dia e cada vez custa G. Juntar √(2GV) equilibra o que se perde esperando e o que se gasta
+ reinvestir(V,r,G,f=.0015){const junta=Math.sqrt(2*G*V),dias=Math.max(1,junta/(V*r));let v=V,t=0;for(;t+dias<=365;t+=dias)v+=Math.max(0,v*r*dias*(1-f)-G);return{junta:Math.max(junta,V*r),dias,vezes:Math.floor(365/dias),ganho:v+v*r*(365-t)-V*(1+r*365)}},
  // previsão de taxas: m={L minha, others liquidez dos demais, fee, paid taxa real por unidade de liquidez em 30 dias (se houver), hist:[{lo,hi,v}] do mais antigo ao mais novo, v na moeda da cotação}
  forecast(P,a,b,m,vol,days){
   const mean=x=>x.reduce((s,v)=>s+v,0)/(x.length||1),last=m.hist.slice(-30),V=mean(m.hist.slice(-7).map(h=>h.v)),share=m.L/(m.L+m.others),k=m.fee;
-  let stay=0;for(let i=0;i<24;i++)stay+=Calc.probIn(P,a,b,vol,(i+.5)/24*days)/24;
+  const stay=Calc.tempo(P,a,b,vol,days).stay;
   const per=v=>v*k*share*stay*days,was=last,inn=was.map(h=>Calc.inside(h.lo,h.hi,a,b));
   return{V,share,stay,est:per(V),low:per(V)/Calc.ERRO,high:per(V)*Calc.ERRO,pastDays:was.length,past:was.reduce((s,h,i)=>s+h.v*inn[i],0)*(m.paid?m.paid*m.L/(was.reduce((s,h)=>s+h.v,0)||1):k*share),pastIn:mean(inn),
    // o que precisa se manter para render T no período
    needV:T=>T/(k*share*stay*days),needOthers:T=>m.L*(V*k*stay*days/T-1),needL:T=>{const q=T/(V*k*stay*days);return q<1?m.others*q/(1-q):Infinity}}},
  // para montar a faixa a–b tendo x e y em mãos: quanto de cada ela pede e quanto trocar. T: total que se quer pôr (sem ele, tudo);
- // o que faltar entra na moeda da cotação. f: custo de trocar
- troca(x,y,P,a,b,T=0,f=.003){const u=Calc.amounts(1,P,a,b),s=u.x*P/(u.x*P+u.y),mais=T>0?Math.max(0,T-x*P-y):0,Y=y+mais,W=x*P+Y,g=s*W-x*P;
+ // o que faltar entra na moeda da cotação. f: custo de trocar. u: a proporção pedida, quando não é a de uma faixa só
+ troca(x,y,P,a,b,T=0,f=.003,u=Calc.amounts(1,P,a,b)){const s=u.x*P/(u.x*P+u.y),mais=T>0?Math.max(0,T-x*P-y):0,Y=y+mais,W=x*P+Y,g=s*W-x*P;
   let S=g>0?g/(1-f+s*f):g/(1-s*f),tot=W-f*Math.abs(S);if(T>0&&T<tot){tot=T;const dx=s*T-x*P,dy=(1-s)*T-Y;S=dx>0?dx/(1-f):dy>0?-dy/(1-f):0}
   if(Math.abs(S)<W*.001)S=0;const A=Math.abs(S),X=s*tot/P,Z=(1-s)*tot;
   // qx e qy: o que muda de mão na troca, já com o custo

@@ -5,7 +5,8 @@ App instalável (PWA) para acompanhar posições em pools de liquidez: mostra se
 ## O que faz
 
 - Segue várias pools de uma vez: cole a carteira pública (Uniswap v3 e PancakeSwap v3), links ou números.
-- Cada pool tem um menu com telas interativas: previsão de taxas, preço e faixa, taxas, seu resultado, montar nova faixa e proteger da queda.
+- Cada pool tem um menu com telas interativas: previsão de taxas, preço e faixa, taxas, seu resultado e estratégias.
+- Estratégias: remontar ou esperar (com a história dos últimos 90 dias), comparar larguras, dividir em duas faixas, quando reinvestir as taxas, outras pools do mesmo par, montar nova faixa e proteger da queda.
 - A previsão usa o volume dos últimos 7 dias (GeckoTerminal) e as taxas que a pool pagou de verdade, e mostra o volume e a liquidez necessários para cada rendimento.
 - Preço ao vivo: o da própria pool, acompanhado pela Binance entre uma leitura e outra. Volatilidade de 30 dias pela Binance ou, se o par não estiver lá, pelos fechamentos da pool.
 - Pools cotadas em outra moeda também mostram o resultado em dólar, com o câmbio do dia da entrada.
@@ -35,7 +36,7 @@ npm test
 
 ## Privacidade
 
-Não há servidor próprio, conta nem conexão com carteira. As posições ficam no aparelho. O app consulta a Binance (pares), servidores públicos das redes (número ou endereço da posição), a API da Orca (pool) e o Google Fonts. Nunca digite a frase de recuperação da sua carteira.
+Não há servidor próprio, conta nem conexão com carteira. As posições ficam no aparelho. O app consulta a Binance (pares), servidores públicos das redes (número ou endereço da posição), a API da Orca (pool), o GeckoTerminal (volume da pool e, em “Outras pools do par”, o nome dos dois tokens) e o Google Fonts. Nunca digite a frase de recuperação da sua carteira.
 
 ## Limites
 

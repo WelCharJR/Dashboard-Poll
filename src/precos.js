@@ -28,9 +28,15 @@ const Precos=(()=>{
  function giro(list,P){const c=list[0]?.[4];if(!(c>0))return[];const inv=Math.abs(Math.log(c/P))>Math.abs(Math.log(1/c/P)),hoje=Math.floor(Date.now()/864e5)*86400;
   // a fonte dá o volume na segunda moeda do par dela; se o par vier invertido, converte pelo preço do dia
   return list.filter(z=>z[0]<hoje&&z[4]>0).map(z=>inv?{d:z[0],lo:1/z[2],hi:1/z[3],v:z[5]/z[4],c:1/z[4]}:{d:z[0],lo:z[3],hi:z[2],v:z[5],c:z[4]}).reverse()}
+ // o GeckoTerminal aceita poucas consultas por minuto: vai uma de cada vez, a pedida por último primeiro (é a tela aberta); no limite, a fila toda espera
+ const fila=[],pend=new Map();let anda=false,livre=0;
+ function gecko(path){let x=pend.get(path);if(x){const i=fila.indexOf(x);if(i>=0)fila.push(...fila.splice(i,1))}else{x={path,n:0};x.p=new Promise((a,b)=>{x.ok=a;x.no=b});pend.set(path,x);fila.push(x);atende()}return x.p}
+ async function atende(){if(anda)return;anda=true;while(fila.length){const w=livre-Date.now();if(w>0){await new Promise(z=>setTimeout(z,Math.min(w,1000)));continue}
+  const x=fila.pop(),r=await fetch('https://api.geckoterminal.com/api/v2/'+x.path,{signal:AbortSignal.timeout(12000)}).catch(()=>null),j=r?.ok?await r.json().catch(()=>null):null;
+  if(j||r?.status===404){pend.delete(x.path);x.ok(j);continue}if(++x.n>4||!navigator.onLine){pend.delete(x.path);x.no(Error('fonte'));continue}livre=Date.now()+15000;fila.push(x)}anda=false}
  async function volume(net,pool,P){const k=net+pool,m=vm.get(k);if(m&&Date.now()-m.t<9e5)return m.h;
   // só dias fechados: o que foi lido hoje vale até a virada do dia
-  const hoje=Math.floor(Date.now()/864e5),K='pools-vol';let G={};try{G=JSON.parse(localStorage.getItem(K))||{}}catch{}if(G.dia!==hoje)G={dia:hoje};if(G[k]?.[0]?.length===5)return G[k].map(([d,lo,hi,v,c])=>({d,lo,hi,v,c}));for(let i=0;;i++){const r=await fetch(`https://api.geckoterminal.com/api/v2/networks/${GT[net]}/pools/${pool}/ohlcv/day?limit=91&currency=token`,{signal:AbortSignal.timeout(12000)}).catch(e=>({status:429}));
-   if(r.ok){const h=giro((await r.json()).data.attributes.ohlcv_list,P);vm.set(k,{t:Date.now(),h});if(h.length)try{G[k]=h.map(z=>[z.d,z.lo,z.hi,z.v,z.c].map(x=>+x.toPrecision(10)));localStorage.setItem(K,JSON.stringify(G))}catch{}return h}if(r.status===404)return[];if(i>2)throw Error('volume '+r.status);await new Promise(z=>setTimeout(z,4000*(i+1)))}}
- return{em,giro,volume,sym,path,price,book,watch,days,vol,on:f=>cb=f,get age(){return last?Date.now()-last:Infinity},get ready(){return PX.size>0}}
+  const hoje=Math.floor(Date.now()/864e5),K='pools-vol';let G={};try{G=JSON.parse(localStorage.getItem(K))||{}}catch{}if(G.dia!==hoje)G={dia:hoje};if(G[k]?.[0]?.length===5)return G[k].map(([d,lo,hi,v,c])=>({d,lo,hi,v,c}));const j=await gecko(`networks/${GT[net]}/pools/${pool}/ohlcv/day?limit=91&currency=token`);if(!j)return[];const h=giro(j.data.attributes.ohlcv_list,P);
+  vm.set(k,{t:Date.now(),h});if(h.length)try{G[k]=h.map(z=>[z.d,z.lo,z.hi,z.v,z.c].map(x=>+x.toPrecision(10)));const A=JSON.parse(localStorage.getItem(K))||{};localStorage.setItem(K,JSON.stringify(A.dia===hoje?{...A,[k]:G[k]}:G))}catch{}return h}
+ return{em,giro,volume,gecko,sym,path,price,book,watch,days,vol,on:f=>cb=f,get age(){return last?Date.now()-last:Infinity},get ready(){return PX.size>0}}
 })();
