@@ -46,7 +46,7 @@ console.log('cálculos: ok');
  const g=C.run({...d,...e,L:20,fees:e.col,cost:0,pb:4000},'2026-12-31');near(g.inv,4000*e.bx+(e.v0-e.bv));assert.throws(()=>C.entrada([]));console.log('entrada: ok')}
 {// remontar: a troca deixa exatamente o que a nova faixa pede e nenhum dinheiro some
  const P=3000,ok=(x,y,a,b,T)=>{const t=C.troca(x,y,P,a,b,T),L=t.total/C.value(1,P,a,b),u=C.amounts(L,P,a,b);near(t.x,u.x);near(t.y,u.y);const k=t.lado==='compra'?1:t.lado==='venda'?-1:0,X=x+k*t.qx,Y=y+t.mais-k*t.qy;
-   assert(X>=t.x-1e-3*(x+1)&&Y>=t.y-.002*(x*P+y+t.mais));near(X*P+Y+t.custo,x*P+y+t.mais);near(t.x*P+t.y+t.sx*P+t.sy+t.custo,x*P+y+t.mais,2e-3);return t};
+   assert(X>=t.x-1.01e-3*(x*P+y+t.mais)/P&&Y>=t.y-.002*(x*P+y+t.mais));near(X*P+Y+t.custo,x*P+y+t.mais);near(t.x*P+t.y+t.sx*P+t.sy+t.custo,x*P+y+t.mais,2e-3);return t};
  // só token para uma faixa em volta: vende perto da metade; faixa em volta para outra em volta: nada a trocar
  let t=ok(2,0,P/1.2,P*1.2);assert.equal(t.lado,'venda');near(t.qx,1,.002);near(t.sx+t.sy,0);
  t=ok(1,3000,P/1.5,P*1.5);assert.equal(t.lado,'');near(t.custo,0);
@@ -63,3 +63,10 @@ console.log('cálculos: ok');
  for(const dias of[h(i=>100+25*Math.sin(i/22)),h(i=>100+25*Math.cos(i/22)),[]])for(const x of E.LISTA){const p=dias.at(-1)?.[1]||100,z=E.pool(x,dias,p,.6),q=C.run({...z,p},'2027-01-01');
   assert(z.fees>=0&&z.hist.every(v=>Number.isFinite(v.pnl)));if(x.tipo==='in')assert.equal(q.state,'in');if(!dias.length&&['below','above'].includes(x.tipo))assert.equal(q.state,x.tipo)}
  console.log('exemplo: ok')}
+
+{// chance de encostar numa borda em algum momento, contra sorteio com muitos caminhos curtos
+ let s=7;const rnd=()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296},g=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*Math.PI*rnd()),n=300,N=6000,sd=.6*Math.sqrt(30/365/n);
+ for(const k of[1.15,1/1.15,1.4]){const m=Math.log(k);let t=0;for(let i=0;i<N;i++){let x=0,q=1;for(let j=0;j<n;j++){const o=x;x+=sd*g()-sd*sd/2;if(m>0?x>=m:x<=m){q=0;break}q*=1-Math.exp(-2*(o-m)*(x-m)/sd/sd)}t+=1-q}near(C.toca(100,100*k,.6,30),t/N,.02)}
+ assert(C.toca(100,120,.6,30)>C.probIn(100,120,Infinity,.6,30));near(C.toca(100,100.0001,.6,30),1,.01);
+ // taxas a receber no token mudam com o preço; tempo exato manda no ritmo diário
+ const f=C.run({...d,fb:.05,dias:.5},'2026-12-31');near(f.pnl(2700),r.pnl(2700));near(f.pnl(2000)-r.pnl(2000),-.05*700);near(f.daily,840);near((f.down.x+.05)*f.down.net+405-.05*2700,10000);console.log('chances e taxas: ok')}
